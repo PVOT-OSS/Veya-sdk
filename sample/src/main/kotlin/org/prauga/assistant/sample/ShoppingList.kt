@@ -84,11 +84,15 @@ class ShoppingList(
         if (actionId != ADD_ITEM) return ActionResult.failed("")
         val item = slots[ITEM]?.trim().orEmpty()
         if (item.isEmpty()) return ActionResult.failed("Say what to add.")
-        val entry = Entry(UUID.randomUUID().toString(), item, System.currentTimeMillis(), false)
+        add(item)
+        return ActionResult.done("Added $item to your shopping list.")
+    }
+
+    fun add(name: String) {
+        val entry = Entry(UUID.randomUUID().toString(), name, System.currentTimeMillis(), false)
         entries += entry
         onChange()
         onAdded(entry.id, entry.name)
-        return ActionResult.done("Added $item to your shopping list.")
     }
 
     companion object {

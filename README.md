@@ -189,6 +189,8 @@ gets no data and no actions from it.
 
 The [`sample`](sample/) app is a complete, minimal integration: a shopping list with vocabulary,
 one action, and a signal each time an item is added. Build it with `./gradlew :sample:assembleDebug -PveyaSignerSha256=<digest>`.
+To add an item without Veya asking, and so try the broadcast path of signals, run
+`adb shell am start -n org.prauga.assistant.sample/.AddItemActivity --es item eggs`.
 
 ## Building
 
