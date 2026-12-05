@@ -5,6 +5,28 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## 0.4.0
+
+Protocol version 4. Apps built against 0.3.0 keep working with Veya, and Veya keeps working with
+them; nothing in version 3 was renumbered or removed.
+
+### Added
+
+- Signals: `AssistantSDK.signal(context, AssistantSignal(...))` tells Veya that something just
+  happened in the app, with its type, item id, time, sensitivity, an optional short title and
+  whether it is worth telling the user. Veya lists them for "what's new" and may show a quiet
+  notification when the user allows it for the app.
+- Two paths that work within Android's background limits: a one-way `ISignalSink` call while Veya
+  is connected (Veya hands it over with the new `IContextProvider.attachSignalSink`), and an
+  explicit broadcast otherwise, which wakes Veya. The broadcast goes only to a Veya signed with a
+  pinned key, needs Veya's signature permission to receive, and carries a `PendingIntent` that
+  proves which app sent it.
+- `SignalParcel` and the signal limits (`MAX_SIGNAL_TITLE_CHARS`, `SIGNAL_BURST`,
+  `SIGNAL_REFILL_MILLIS`) in `Protocol`, documented in docs/protocol.md.
+- The sample app signals each item added to its shopping list.
+- `ProtocolCompatTest` also pins the version 4 additions, and checks that a version 4 provider
+  still answers a version 3 caller and ignores transactions from a later protocol.
+
 ## 0.3.0
 
 The first release from this repository. The SDK was built inside the Veya repository and moved

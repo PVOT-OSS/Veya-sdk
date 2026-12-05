@@ -11,7 +11,9 @@ that runs entirely on the phone. With it your app can:
 - **share context**: answer questions such as "what's on my shopping list" from your own data;
 - **teach words**: tell Veya what people call your data ("groceries", "things to buy") and which
   flags they use ("bought"), so those words reach your app without Veya knowing about it in advance;
-- **offer actions**: let the user say "add milk to my shopping list" and have your app do it.
+- **offer actions**: let the user say "add milk to my shopping list" and have your app do it;
+- **send signals**: tell Veya the moment something happens ("a new message from Sam", "a delivery
+  arrives today"), so "what's new" knows without asking every app.
 
 Everything stays on the device. The SDK talks to Veya over Android binder; it needs no
 `INTERNET` permission and adds none. Veya only calls apps the user has turned on in its
@@ -22,9 +24,9 @@ closed, can use it. Veya itself is AGPL-3.0-or-later.
 
 | | |
 | --- | --- |
-| Coordinates | `org.prauga.assistant:assistant-sdk:0.3.0` |
+| Coordinates | `org.prauga.assistant:assistant-sdk:0.4.0` |
 | Min SDK | 23 |
-| Protocol | version 3 ([docs/protocol.md](docs/protocol.md)) |
+| Protocol | version 4 ([docs/protocol.md](docs/protocol.md)) |
 
 ## Add Veya in 10 minutes
 
@@ -41,7 +43,7 @@ cd Veya-sdk
 then add `mavenLocal()` to your repositories and the dependency to your app module:
 
 ```kotlin
-dependencies { implementation("org.prauga.assistant:assistant-sdk:0.3.0") }
+dependencies { implementation("org.prauga.assistant:assistant-sdk:0.4.0") }
 ```
 
 Alternatively, include this repository as a composite build (`includeBuild("../Veya-sdk")` in
@@ -138,6 +140,33 @@ class MyApplication : Application() {
 
 When your data changes, call `AssistantSDK.notifyChanged(context)` so Veya drops what it cached.
 
+### 5. Send signals
+
+When something happens that the user may want to hear about, send a signal. It is small: the
+type and id of the item it is about, when it happened, how sensitive it is, an optional one-line
+title, and whether it is worth telling the user now.
+
+```kotlin
+AssistantSDK.signal(
+    context,
+    AssistantSignal(
+        type = "shopping_item",
+        itemId = item.id,
+        title = "Added ${item.name} to the shopping list",
+        sensitivity = Sensitivity.PERSONAL,
+        notify = true,
+    ),
+)
+```
+
+`signal` returns at once and may be called from any thread, even while your app is in the
+background. While Veya is connected the signal goes over binder; otherwise the SDK sends it as a
+broadcast that wakes Veya, but only to a Veya signed with a pinned key. Veya keeps signals only
+from apps the user turned on, drops those more sensitive than allowed, and takes 10 at once and
+then one every 6 seconds from each app. With `notify = true` Veya may show a quiet notification,
+only if the user turned notifications on for your app; they are off by default. The user hears
+about the rest when they ask "what's new" or "anything new from <your app>".
+
 **Trusting Veya.** The SDK answers only a caller whose package is one of
 `AssistantConfig.assistantPackages` (`org.prauga.assistant` and `org.prauga.assistant.dev` by
 default) *and* whose signing certificate's SHA-256 is pinned. This release ships no built-in
@@ -158,8 +187,8 @@ gets no data and no actions from it.
 4. Veya reads your protocol version, your vocabulary and your actions, and asks for items or runs
    an action when a request needs them. Idle connections are dropped after a while.
 
-The [`sample`](sample/) app is a complete, minimal integration: a shopping list with vocabulary and
-one action. Build it with `./gradlew :sample:assembleDebug -PveyaSignerSha256=<digest>`.
+The [`sample`](sample/) app is a complete, minimal integration: a shopping list with vocabulary,
+one action, and a signal each time an item is added. Build it with `./gradlew :sample:assembleDebug -PveyaSignerSha256=<digest>`.
 
 ## Building
 
