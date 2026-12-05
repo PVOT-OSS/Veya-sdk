@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+*.iml
+.gradle
+.idea
+.kotlin
+.DS_Store
+build/
+local.properties
+gradle/gradle-daemon-jvm.properties
