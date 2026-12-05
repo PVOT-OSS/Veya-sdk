@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Veya binder protocol, version 3
+# Veya binder protocol, version 4
 
 This is the contract between Veya and the apps that use the SDK, as implemented by the AIDL files
 in `sdk/src/main/aidl/org/prauga/assistant/sdk/protocol/` and the parcelables and constants in
@@ -22,7 +22,7 @@ The protocol is **append-only**:
   codes) never change value and are never reused.
 - `Protocol.VERSION` only goes up.
 
-`ProtocolCompatTest` pins all of the above for version 3. Changing one of the pinned values is a
+`ProtocolCompatTest` pins all of the above, for every version up to 4. Changing one of the pinned values is a
 breaking change and fails the build.
 
 ## Versions
@@ -32,11 +32,12 @@ breaking change and fails the build.
 | 1 | `IContextProvider`: `protocolVersion`, `requestSync`, `query`, `types`, `maxSensitivity`. `IAssistantRegistry`. |
 | 2 (`VERSION_DESCRIBE`) | `IContextProvider.describe()`: types with labels, synonyms and flags. |
 | 3 (`VERSION_ACTIONS`) | `IContextProvider.actions()` and `perform()`; `IActionCallback`. |
+| 4 (`VERSION_SIGNALS`) | Signals: `IContextProvider.attachSignalSink()`, `ISignalSink`, `SignalParcel` and the signal broadcast. |
 
 Each side reports its version from `protocolVersion()` (transaction 0 on both interfaces). The
 caller must not use a method newer than the version the other side reported: Veya asks a version 1
-provider for `types()` instead of `describe()`, and asks providers older than version 3 for no
-actions.
+provider for `types()` instead of `describe()`, asks providers older than version 3 for no
+actions, and gives providers older than version 4 no signal sink.
 
 ## Discovery and binding
 
@@ -45,6 +46,8 @@ actions.
 | Provider intent action | `org.prauga.assistant.sdk.action.PROVIDER` |
 | Registry intent action | `org.prauga.assistant.sdk.action.REGISTRY` |
 | Bind permission | `org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER` |
+| Signal broadcast action (since 4) | `org.prauga.assistant.sdk.action.SIGNAL` |
+| Signal sender token action (since 4) | `org.prauga.assistant.sdk.action.SIGNAL_SENDER` |
 | Assistant packages | `org.prauga.assistant`, `org.prauga.assistant.dev` |
 
 - **App side.** The SDK's manifest declares the exported service
@@ -54,6 +57,8 @@ actions.
   Veya can bind a provider. It finds providers with `PackageManager.queryIntentServices` on the
   provider action, binds only those the user enabled, and drops idle connections. It exports
   `RegistryService` for the registry action, open to any app.
+- **Signals (since 4).** Veya exports a broadcast receiver for the signal action and hands each
+  version 4 provider it binds a signal sink; see [Signals](#signals).
 
 ## Caller verification
 
@@ -67,7 +72,7 @@ Inside the provider, every method except `protocolVersion()` first checks the ca
    certificate in the lineage may be.
 
 An unverified caller gets empty answers: no items, no types, `SENSITIVITY_PUBLIC`, no actions, and
-`ACTION_REFUSED` from `perform`. Version 3 ships with no official signer; apps pin Veya's
+`ACTION_REFUSED` from `perform`. Version 4 ships with no official signer; apps pin Veya's
 certificate through `additionalTrustedSigners`.
 
 On the registry, Veya checks that the calling UID owns the `packageName` it passes
@@ -88,6 +93,7 @@ Descriptor `org.prauga.assistant.sdk.protocol.IContextProvider`. Transaction cod
 | 5 | `ContextTypeParcel[] describe()` | no | 2 |
 | 6 | `ActionParcel[] actions()` | no | 3 |
 | 7 | `void perform(String actionId, in String[] slotNames, in String[] slotValues, IActionCallback callback)` | yes | 3 |
+| 8 | `void attachSignalSink(ISignalSink sink)` | yes | 4 |
 
 - `protocolVersion()` returns `Protocol.VERSION` of the SDK the app was built with.
 - `requestSync()` is a hint that Veya is about to ask; the SDK does nothing more than verify the
@@ -102,6 +108,8 @@ Descriptor `org.prauga.assistant.sdk.protocol.IContextProvider`. Transaction cod
   are skipped, values are cut at `MAX_SLOT_VALUE_CHARS`, and at most `MAX_SLOTS` are read. The app
   must call `callback.onResult` exactly once, whatever happens; the SDK guarantees this by catching
   every exception from the app's code.
+- `attachSignalSink()` gives the app a binder to push signals into (see [Signals](#signals)). The
+  SDK keeps it only when the caller is verified, until Veya's process dies.
 
 ## `IActionCallback` (implemented by Veya)
 
@@ -144,6 +152,79 @@ Descriptor `org.prauga.assistant.sdk.protocol.IResultCallback`, one-way.
 
 Negative codes: `RESULT_NOT_ENABLED` (-1), `RESULT_CALLER_MISMATCH` (-2), `RESULT_TOO_MANY_ITEMS`
 (-3), `RESULT_QUOTA_EXCEEDED` (-4), `RESULT_INVALID_ITEM` (-5), `RESULT_RATE_LIMITED` (-6).
+
+## `ISignalSink` (implemented by Veya, called by apps; since 4)
+
+Descriptor `org.prauga.assistant.sdk.protocol.ISignalSink`, one-way.
+
+| n | Method |
+| --- | --- |
+| 0 | `void signal(in SignalParcel signal)` |
+
+Each sink Veya hands out is tied to the package it gave it to; Veya also checks that the calling
+UID owns that package.
+
+## Signals
+
+A signal is a small typed event an app pushes to Veya: "a new message from Sam", "a delivery
+arrives today", "milk was added to the shopping list". Before version 4 Veya only pulled; signals
+let it know what changed without asking every app.
+
+### Design
+
+Android limits how a background app may reach another app: it may not start a service in the
+background, and Veya may not be running at all. A signal therefore takes one of two paths, and the
+SDK picks the first that works:
+
+1. **Binder, while connected.** When Veya binds a version 4 provider it calls
+   `attachSignalSink()` with an `ISignalSink`. The SDK keeps the sink (only from a verified
+   caller) and sends each signal with the one-way `ISignalSink.signal()`: no process start, no
+   wait. The SDK drops the sink when Veya's process dies.
+2. **Broadcast, otherwise.** The SDK sends an explicit broadcast (`setPackage`) with action
+   `ACTION_SIGNAL` to each assistant package that passes the same signer check the SDK applies to
+   incoming calls (see [Caller verification](#caller-verification)), so a signal never leaves the
+   app for an unpinned Veya. The broadcast requires the receiver to hold the bind permission, which
+   only Veya, its definer with `signature` protection, holds. Explicit broadcasts reach manifest
+   receivers on every Android version, so this wakes Veya when it is not running.
+
+### Trust on Veya's side
+
+Veya applies the trust model it uses for donations and actions to both paths:
+
+- **Who sent it.** On the binder path, the sink's package plus `Binder.getCallingUid()`. On the
+  broadcast path, `EXTRA_SENDER` must hold a `PendingIntent` the app created for
+  `ACTION_SIGNAL_SENDER` (immutable, never sent); its creator UID and package, which Android sets
+  and the sender cannot forge, name the sender. On Android 14 and later the SDK also shares its
+  identity with the broadcast, and Veya rejects it when the sending UID differs from the token's
+  creator. The receiver itself is exported without a permission, because a permission Veya defines
+  is not granted to apps installed before Veya.
+- **Only apps the user turned on.** A signal from an app that is not enabled in Veya's
+  Integrations (`IntegrationGrants`) is dropped, as is one more sensitive than the user allowed.
+- **Rate limit.** Veya takes `SIGNAL_BURST` (10) signals from one app at once and one more every
+  `SIGNAL_REFILL_MILLIS` (6 s); the rest are dropped.
+- **Checked fields.** Veya re-checks every field: empty or over-long type and item id drop the
+  signal, the title is cut, a time in the future becomes now, and a signal older than Veya keeps
+  signals is dropped. An unknown sensitivity is read as `SENSITIVITY_SENSITIVE`.
+
+Neither path reports back: a signal is a hint, not a transaction. Veya keeps signals on the phone
+only, for a bounded time and count, and shows a notification only when the app set `notify` and
+the user turned notifications on for that app (off by default).
+
+### The broadcast
+
+| Extra | Type | Notes |
+| --- | --- | --- |
+| `org.prauga.assistant.sdk.extra.VERSION` | int | the sender's `Protocol.VERSION` |
+| `org.prauga.assistant.sdk.extra.SENDER` | PendingIntent | the sender token |
+| `org.prauga.assistant.sdk.extra.SIGNAL_TYPE` | String | as in `SignalParcel` |
+| `org.prauga.assistant.sdk.extra.SIGNAL_ITEM_ID` | String | |
+| `org.prauga.assistant.sdk.extra.SIGNAL_TIMESTAMP` | long | |
+| `org.prauga.assistant.sdk.extra.SIGNAL_SENSITIVITY` | int | |
+| `org.prauga.assistant.sdk.extra.SIGNAL_TITLE` | String, nullable | |
+| `org.prauga.assistant.sdk.extra.SIGNAL_NOTIFY` | boolean | |
+
+The extras are plain values, never a parcelable of the SDK's, so Veya unparcels nothing an app
+defines. New extras may be added; a reader ignores those it does not know.
 
 ## Parcelables
 
@@ -207,6 +288,17 @@ A flag (see `ContextTypeParcel`) is set on an item when its metadata maps the fl
 Veya re-checks every field it receives and ignores an action that breaks these rules instead of
 failing the whole list. An unknown slot kind should be read as `text`.
 
+### `SignalParcel` (since 4)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `type` | String | the id of the type of item it is about, at most `MAX_TYPE_CHARS` |
+| `itemId` | String | at most `MAX_ID_CHARS`; a newer signal for the same type and id replaces the older |
+| `timestamp` | long | epoch milliseconds |
+| `sensitivity` | int | a sensitivity code |
+| `title` | String, nullable | one line for the user, at most `MAX_SIGNAL_TITLE_CHARS` |
+| `notify` | int | 1 when the app thinks the user should be told now, else 0 |
+
 ## Limits
 
 | Constant | Value |
@@ -232,6 +324,8 @@ failing the whole list. An unknown slot kind should be read as `text`.
 | `MAX_EXAMPLE_CHARS` | 120 |
 | `MAX_SLOT_VALUE_CHARS` | 500 |
 | `MAX_RESULT_CHARS` | 300 |
+| `MAX_SIGNAL_TITLE_CHARS` | 120 |
+| `SIGNAL_BURST` / `SIGNAL_REFILL_MILLIS` | 10 / 6000 |
 
 Limits may be raised in a later version but a receiver must keep accepting, and cutting to, the
 values above when talking to an older peer.

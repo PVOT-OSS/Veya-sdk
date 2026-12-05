@@ -181,6 +181,49 @@ class ParcelTest {
         assertArrayEquals(arrayOf("x"), copy.slotNames)
     }
 
+    @Test
+    fun signalsSurviveARoundTrip() {
+        val signal =
+            SignalParcel("message", "m1", 42L, Protocol.SENSITIVITY_SENSITIVE, "From Sam", true)
+        val copy =
+            roundTrip({ signal.writeToParcel(it, 0) }, SignalParcel.CREATOR::createFromParcel)
+        assertEquals("message", copy.type)
+        assertEquals("m1", copy.itemId)
+        assertEquals(42L, copy.timestamp)
+        assertEquals(Protocol.SENSITIVITY_SENSITIVE, copy.sensitivity)
+        assertEquals("From Sam", copy.title)
+        assertEquals(true, copy.notify)
+    }
+
+    @Test
+    fun signalsSkipFieldsAddedByNewerVersions() {
+        val plain = SignalParcel("item", "i2", 7L, Protocol.SENSITIVITY_PUBLIC, null, false)
+        val copies =
+            roundTrip(
+                { parcel ->
+                    ParcelFrame.write(parcel) {
+                        parcel.writeString("item")
+                        parcel.writeString("i1")
+                        parcel.writeLong(1L)
+                        parcel.writeInt(Protocol.SENSITIVITY_PERSONAL)
+                        parcel.writeString(null)
+                        parcel.writeInt(1)
+                        parcel.writeString("a field from a later protocol")
+                    }
+                    plain.writeToParcel(parcel, 0)
+                },
+                {
+                    listOf(
+                        SignalParcel.CREATOR.createFromParcel(it),
+                        SignalParcel.CREATOR.createFromParcel(it),
+                    )
+                },
+            )
+        assertEquals(listOf("i1", "i2"), copies.map { it.itemId })
+        assertNull(copies[0].title)
+        assertEquals(listOf(true, false), copies.map { it.notify })
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsFramesLongerThanTheData() {
         roundTrip({ it.writeInt(10_000) }, ContextItemParcel.CREATOR::createFromParcel)

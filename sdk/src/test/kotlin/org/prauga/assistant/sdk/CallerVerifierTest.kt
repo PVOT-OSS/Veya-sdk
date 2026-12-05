@@ -82,6 +82,22 @@ class CallerVerifierTest {
     }
 
     @Test
+    fun signalsGoOnlyToAnAssistantPackageSignedWithAPinnedKey() {
+        val signers =
+            mapOf(
+                (VEYA_UID to "org.prauga.assistant") to SignerSet.Lineage(listOf(pinnedBytes)),
+                (IMPOSTOR_UID to "org.prauga.assistant.dev") to
+                    SignerSet.Lineage(listOf(otherBytes)),
+                (EVIL_UID to "com.evil.app") to SignerSet.Lineage(listOf(pinnedBytes)),
+            )
+        val verifier = verifier(signers)
+        assertTrue(verifier.isTrustedPackage("org.prauga.assistant"))
+        assertFalse(verifier.isTrustedPackage("org.prauga.assistant.dev"))
+        assertFalse(verifier.isTrustedPackage("com.evil.app"))
+        assertFalse(verifier(signers, pins = emptySet()).isTrustedPackage("org.prauga.assistant"))
+    }
+
+    @Test
     fun parsesColonSeparatedAndPlainDigests() {
         assertArrayEquals(
             CallerVerifier.parseHex(

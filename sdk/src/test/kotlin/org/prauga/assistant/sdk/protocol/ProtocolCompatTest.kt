@@ -24,9 +24,10 @@ import org.robolectric.annotation.Config
 class ProtocolCompatTest {
     @Test
     fun versionsArePinned() {
-        assertEquals(3, Protocol.VERSION)
+        assertEquals(4, Protocol.VERSION)
         assertEquals(2, Protocol.VERSION_DESCRIBE)
         assertEquals(3, Protocol.VERSION_ACTIONS)
+        assertEquals(4, Protocol.VERSION_SIGNALS)
     }
 
     @Test
@@ -37,6 +38,39 @@ class ProtocolCompatTest {
             "org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER",
             Protocol.PERMISSION_BIND_PROVIDER,
         )
+    }
+
+    @Test
+    fun signalNamesArePinned() {
+        assertEquals("org.prauga.assistant.sdk.action.SIGNAL", Protocol.ACTION_SIGNAL)
+        assertEquals("org.prauga.assistant.sdk.action.SIGNAL_SENDER", Protocol.ACTION_SIGNAL_SENDER)
+        val extra = "org.prauga.assistant.sdk.extra."
+        assertEquals(
+            listOf(
+                "VERSION",
+                "SENDER",
+                "SIGNAL_TYPE",
+                "SIGNAL_ITEM_ID",
+                "SIGNAL_TIMESTAMP",
+                "SIGNAL_SENSITIVITY",
+                "SIGNAL_TITLE",
+                "SIGNAL_NOTIFY",
+            ),
+            listOf(
+                    Protocol.EXTRA_VERSION,
+                    Protocol.EXTRA_SENDER,
+                    Protocol.EXTRA_SIGNAL_TYPE,
+                    Protocol.EXTRA_SIGNAL_ITEM_ID,
+                    Protocol.EXTRA_SIGNAL_TIMESTAMP,
+                    Protocol.EXTRA_SIGNAL_SENSITIVITY,
+                    Protocol.EXTRA_SIGNAL_TITLE,
+                    Protocol.EXTRA_SIGNAL_NOTIFY,
+                )
+                .map { it.removePrefix(extra) },
+        )
+        assertEquals(120, Protocol.MAX_SIGNAL_TITLE_CHARS)
+        assertEquals(10, Protocol.SIGNAL_BURST)
+        assertEquals(6_000L, Protocol.SIGNAL_REFILL_MILLIS)
     }
 
     @Test
@@ -97,6 +131,7 @@ class ProtocolCompatTest {
                 "ContextTypeParcel[] describe()",
                 "ActionParcel[] actions()",
                 "void perform(String, String[], String[], IActionCallback)",
+                "void attachSignalSink(ISignalSink)",
             ),
             signatures(IContextProvider::class.java),
         )
@@ -114,6 +149,7 @@ class ProtocolCompatTest {
         remote.describe()
         remote.actions()
         remote.perform("a", emptyArray(), emptyArray(), null)
+        remote.attachSignalSink(null)
         assertEquals("org.prauga.assistant.sdk.protocol.IContextProvider", binder.descriptor)
         assertEquals(
             listOf(
@@ -125,9 +161,56 @@ class ProtocolCompatTest {
                 Call(5, oneway = false),
                 Call(6, oneway = false),
                 Call(7, oneway = true),
+                Call(8, oneway = true),
             ),
             binder.calls,
         )
+    }
+
+    /**
+     * A version 3 app keeps every transaction it knew; a version 4 provider answers them as before
+     * and reports its version, so Veya knows it may attach a signal sink.
+     */
+    @Test
+    fun aVersion4ProviderAnswersAVersion3Caller() {
+        val provider = object : IContextProviderAdapter() {}
+        val remote = IContextProvider.Stub.asInterface(LocalTransport(provider))
+        assertEquals(4, remote.protocolVersion())
+        assertEquals(0, remote.types().size)
+        assertEquals(0, remote.actions().size)
+    }
+
+    /**
+     * Veya never calls a method newer than the version an app reports, but an app built against
+     * this SDK must still shrug off a transaction from a later protocol instead of crashing.
+     */
+    @Test
+    fun aProviderIgnoresTransactionsFromALaterProtocol() {
+        val provider = object : IContextProviderAdapter() {}
+        val data = Parcel.obtain()
+        try {
+            data.writeInterfaceToken("org.prauga.assistant.sdk.protocol.IContextProvider")
+            val handled =
+                provider.transact(
+                    IBinder.FIRST_CALL_TRANSACTION + 9,
+                    data,
+                    null,
+                    IBinder.FLAG_ONEWAY,
+                )
+            assertEquals(false, handled)
+        } finally {
+            data.recycle()
+        }
+    }
+
+    @Test
+    fun signalSinkIsPinned() {
+        assertEquals(listOf("void signal(SignalParcel)"), signatures(ISignalSink::class.java))
+        val binder = RecordingBinder()
+        ISignalSink.Stub.asInterface(binder)
+            .signal(SignalParcel("t", "i", 0L, Protocol.SENSITIVITY_PUBLIC, null, false))
+        assertEquals("org.prauga.assistant.sdk.protocol.ISignalSink", binder.descriptor)
+        assertEquals(listOf(Call(0, oneway = true)), binder.calls)
     }
 
     @Test
@@ -168,10 +251,7 @@ class ProtocolCompatTest {
 
     @Test
     fun callbacksArePinned() {
-        assertEquals(
-            listOf("void onResult(int, String)"),
-            signatures(IActionCallback::class.java),
-        )
+        assertEquals(listOf("void onResult(int, String)"), signatures(IActionCallback::class.java))
         assertEquals(listOf("void onResult(int)"), signatures(IResultCallback::class.java))
 
         val action = RecordingBinder()
@@ -183,6 +263,44 @@ class ProtocolCompatTest {
         IResultCallback.Stub.asInterface(result).onResult(0)
         assertEquals("org.prauga.assistant.sdk.protocol.IResultCallback", result.descriptor)
         assertEquals(listOf(Call(0, oneway = true)), result.calls)
+    }
+
+    /** A provider that answers like an app with nothing to share. */
+    private abstract class IContextProviderAdapter : IContextProvider.Stub() {
+        override fun protocolVersion(): Int = Protocol.VERSION
+
+        override fun requestSync() = Unit
+
+        override fun query(query: ContextQueryParcel?): Array<ContextItemParcel> = emptyArray()
+
+        override fun types(): Array<String> = emptyArray()
+
+        override fun maxSensitivity(): Int = Protocol.SENSITIVITY_PUBLIC
+
+        override fun describe(): Array<ContextTypeParcel> = emptyArray()
+
+        override fun actions(): Array<ActionParcel> = emptyArray()
+
+        override fun perform(
+            actionId: String?,
+            slotNames: Array<String>?,
+            slotValues: Array<String>?,
+            callback: IActionCallback?,
+        ) = Unit
+
+        override fun attachSignalSink(sink: ISignalSink?) = Unit
+    }
+
+    /** Carries proxy calls into [target] through real parcels, as a remote binder would. */
+    private class LocalTransport(private val target: IBinder) : IBinder by target {
+        override fun queryLocalInterface(descriptor: String): IInterface? = null
+
+        override fun transact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            data.setDataPosition(0)
+            val handled = target.transact(code, data, reply, flags)
+            reply?.setDataPosition(0)
+            return handled
+        }
     }
 
     /** One transaction: [index] counts from [IBinder.FIRST_CALL_TRANSACTION]. */

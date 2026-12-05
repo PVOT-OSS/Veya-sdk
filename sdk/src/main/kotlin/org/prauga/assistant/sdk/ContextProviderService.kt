@@ -14,6 +14,7 @@ import org.prauga.assistant.sdk.protocol.ContextQueryParcel
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel
 import org.prauga.assistant.sdk.protocol.IActionCallback
 import org.prauga.assistant.sdk.protocol.IContextProvider
+import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
 
 class ContextProviderService : Service() {
@@ -78,6 +79,10 @@ class ContextProviderService : Service() {
                 } catch (e: RemoteException) {
                     return
                 }
+            }
+
+            override fun attachSignalSink(sink: ISignalSink?) {
+                if (sink != null && trustedCaller()) AssistantSDK.attachSignalSink(sink)
             }
         }
 

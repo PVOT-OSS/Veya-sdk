@@ -8,6 +8,7 @@ import org.prauga.assistant.sdk.protocol.ContextItemParcel;
 import org.prauga.assistant.sdk.protocol.ContextQueryParcel;
 import org.prauga.assistant.sdk.protocol.ContextTypeParcel;
 import org.prauga.assistant.sdk.protocol.IActionCallback;
+import org.prauga.assistant.sdk.protocol.ISignalSink;
 
 interface IContextProvider {
     int protocolVersion() = 0;
@@ -25,4 +26,6 @@ interface IContextProvider {
     ActionParcel[] actions() = 6;
 
     oneway void perform(String actionId, in String[] slotNames, in String[] slotValues, IActionCallback callback) = 7;
+
+    oneway void attachSignalSink(ISignalSink sink) = 8;
 }

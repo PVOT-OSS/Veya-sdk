@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.os.RemoteException
 import java.util.concurrent.atomic.AtomicReference
 import org.prauga.assistant.sdk.protocol.IAssistantRegistry
+import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
 
 object AssistantSDK {
@@ -18,6 +19,7 @@ object AssistantSDK {
     private val provider = AtomicReference<ContextProvider?>(null)
     private val actionProvider = AtomicReference<ActionProvider?>(null)
     private val verifier = AtomicReference<CallerVerifier?>(null)
+    private val signalSink = AtomicReference<ISignalSink?>(null)
 
     fun registerContextProvider(contextProvider: ContextProvider) {
         provider.set(contextProvider)
@@ -64,6 +66,42 @@ object AssistantSDK {
                 }
             if (!app.bindService(target, connection, Context.BIND_AUTO_CREATE))
                 app.unbindService(connection)
+        }
+    }
+
+    /**
+     * Tells Veya that [signal] just happened. Returns at once: while Veya is reachable over binder
+     * the signal goes there one-way; otherwise it is broadcast to each installed Veya signed with a
+     * pinned key, which works even when Veya is not running. Returns false when no trusted Veya
+     * could be given it, for example before [configure] pinned Veya's signer.
+     *
+     * Veya keeps a signal only when the user turned your app on and the signal is no more sensitive
+     * than they allowed, and it accepts [Protocol.SIGNAL_BURST] signals at once, then one every
+     * [Protocol.SIGNAL_REFILL_MILLIS] milliseconds; send what matters, not every change.
+     */
+    fun signal(context: Context, signal: AssistantSignal): Boolean {
+        val app = context.applicationContext
+        val trusted = verifier(app)
+        val sender by lazy { SignalBroadcast.sender(app) }
+        return SignalSender(
+                sink = signalSink::get,
+                dropSink = { signalSink.compareAndSet(it, null) },
+                assistants = { config.get().assistantPackages },
+                trusted = trusted::isTrustedPackage,
+                broadcast = { assistant, parcel ->
+                    SignalBroadcast.send(app, SignalBroadcast.intent(assistant, parcel, sender))
+                },
+            )
+            .send(signal.toParcel())
+    }
+
+    /** Keeps the sink a verified Veya gave this app, until Veya's process dies. */
+    internal fun attachSignalSink(sink: ISignalSink) {
+        signalSink.set(sink)
+        try {
+            sink.asBinder().linkToDeath({ signalSink.compareAndSet(sink, null) }, 0)
+        } catch (e: RemoteException) {
+            signalSink.compareAndSet(sink, null)
         }
     }
 

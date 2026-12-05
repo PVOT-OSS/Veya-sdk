@@ -14,8 +14,12 @@ internal class CallerVerifier(
     fun isTrusted(uid: Int): Boolean {
         if (trusted.isEmpty()) return false
         val names = packagesForUid(uid) ?: return false
-        return names.any { it in assistantPackages && signedByTrustedKey(it) }
+        return names.any(::isTrustedPackage)
     }
+
+    /** Whether [packageName] is an assistant package signed with a pinned key. */
+    fun isTrustedPackage(packageName: String): Boolean =
+        trusted.isNotEmpty() && packageName in assistantPackages && signedByTrustedKey(packageName)
 
     private fun signedByTrustedKey(packageName: String): Boolean {
         val set = signers(packageName) ?: return false
