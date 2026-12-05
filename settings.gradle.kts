@@ -26,3 +26,5 @@ dependencyResolutionManagement {
 rootProject.name = "Veya-sdk"
 
 include(":sdk")
+
+include(":sample")
