@@ -19,8 +19,12 @@ import org.prauga.assistant.sdk.Sensitivity
 /**
  * A shopping list kept in memory. It tells Veya the words people use for it ("shopping list",
  * "groceries"), answers "what's on my shopping list", and offers one action: adding an item.
+ * [onAdded] hears of each item added, with its id and name.
  */
-class ShoppingList(private val onChange: () -> Unit) : ContextProvider, ActionProvider {
+class ShoppingList(
+    private val onChange: () -> Unit,
+    private val onAdded: (id: String, name: String) -> Unit = { _, _ -> },
+) : ContextProvider, ActionProvider {
     private class Entry(val id: String, val name: String, val added: Long, val bought: Boolean)
 
     private val entries = CopyOnWriteArrayList<Entry>()
@@ -80,15 +84,17 @@ class ShoppingList(private val onChange: () -> Unit) : ContextProvider, ActionPr
         if (actionId != ADD_ITEM) return ActionResult.failed("")
         val item = slots[ITEM]?.trim().orEmpty()
         if (item.isEmpty()) return ActionResult.failed("Say what to add.")
-        entries += Entry(UUID.randomUUID().toString(), item, System.currentTimeMillis(), false)
+        val entry = Entry(UUID.randomUUID().toString(), item, System.currentTimeMillis(), false)
+        entries += entry
         onChange()
+        onAdded(entry.id, entry.name)
         return ActionResult.done("Added $item to your shopping list.")
     }
 
-    private companion object {
+    companion object {
         const val TYPE = "shopping_item"
-        const val BOUGHT = "bought"
-        const val ADD_ITEM = "shopping.add"
-        const val ITEM = "item"
+        private const val BOUGHT = "bought"
+        private const val ADD_ITEM = "shopping.add"
+        private const val ITEM = "item"
     }
 }

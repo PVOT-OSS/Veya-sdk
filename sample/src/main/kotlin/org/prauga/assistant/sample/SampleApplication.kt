@@ -6,6 +6,7 @@ package org.prauga.assistant.sample
 import android.app.Application
 import org.prauga.assistant.sdk.AssistantConfig
 import org.prauga.assistant.sdk.AssistantSDK
+import org.prauga.assistant.sdk.AssistantSignal
 
 class SampleApplication : Application() {
     override fun onCreate() {
@@ -14,7 +15,22 @@ class SampleApplication : Application() {
         if (signer.isNotBlank()) {
             AssistantSDK.configure(AssistantConfig(additionalTrustedSigners = setOf(signer)))
         }
-        val list = ShoppingList(onChange = { AssistantSDK.notifyChanged(this) })
+        val list =
+            ShoppingList(
+                onChange = { AssistantSDK.notifyChanged(this) },
+                // Tells Veya at once; it may show a quiet notification if the user allowed it.
+                onAdded = { id, name ->
+                    AssistantSDK.signal(
+                        this,
+                        AssistantSignal(
+                            type = ShoppingList.TYPE,
+                            itemId = id,
+                            title = "Added $name to the shopping list",
+                            notify = true,
+                        ),
+                    )
+                },
+            )
         AssistantSDK.registerContextProvider(list)
         AssistantSDK.registerActionProvider(list)
     }
