@@ -28,8 +28,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build, test and publish locally
-        run: ./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:publishToMavenLocal :sample:assembleDebug
+      - name: Build, test, check the API and publish locally
+        run: ./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sdk:publishToMavenLocal :sample:assembleDebug
 
       - name: Upload test reports
         if: failure()

@@ -3,7 +3,10 @@
 
 buildscript {
     // Pins the Kotlin that AGP's built-in Kotlin support compiles with to the one Veya uses.
-    dependencies { classpath(libs.kotlin.gradlePlugin) }
+    dependencies {
+        classpath(libs.kotlin.gradlePlugin)
+        classpath(libs.binaryCompatibilityValidator.gradlePlugin)
+    }
 }
 
 plugins {

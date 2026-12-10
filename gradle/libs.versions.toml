@@ -8,6 +8,7 @@ androidxAnnotation = "1.11.0"
 androidxTestCore = "1.7.0"
 junit = "4.13.2"
 robolectric = "4.17"
+binaryCompatibilityValidator = "0.18.1"
 
 [libraries]
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
@@ -15,6 +16,8 @@ androidx-test-core = { group = "androidx.test", name = "core", version.ref = "an
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
+binaryCompatibilityValidator-gradlePlugin = { group = "org.jetbrains.kotlinx", name = "binary-compatibility-validator", version.ref = "binaryCompatibilityValidator" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
