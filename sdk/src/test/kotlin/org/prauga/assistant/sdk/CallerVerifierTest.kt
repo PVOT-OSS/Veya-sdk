@@ -35,6 +35,11 @@ class CallerVerifierTest {
         )
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun aMalformedSignerFailsWhenTheAppConfiguresTheSdk() {
+        AssistantConfig(additionalTrustedSigners = setOf(pinned.replace('D', 'G')))
+    }
+
     @Test
     fun trustsOnlyTheAssistantSignedWithAPinnedKey() {
         val signers =

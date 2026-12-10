@@ -34,7 +34,9 @@ internal class CallerVerifier(
     companion object {
         fun parseHex(text: String): ByteArray {
             val clean = text.filter { it.isLetterOrDigit() }
-            require(clean.length == SHA256_HEX_CHARS) {
+            require(
+                clean.length == SHA256_HEX_CHARS && clean.all { it.digitToIntOrNull(HEX) != null }
+            ) {
                 "A SHA-256 digest has $SHA256_HEX_CHARS hex characters"
             }
             return ByteArray(clean.length / 2) { i ->
