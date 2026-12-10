@@ -3,10 +3,10 @@
 
 package org.prauga.assistant.sdk
 
-interface ContextProvider {
-    val types: List<ContextType>
+public interface ContextProvider {
+    public val types: List<ContextType>
 
-    val maxSensitivity: Sensitivity
+    public val maxSensitivity: Sensitivity
 
-    fun query(query: ContextQuery): List<ContextItem>
+    public fun query(query: ContextQuery): List<ContextItem>
 }

@@ -14,38 +14,38 @@ import org.prauga.assistant.sdk.protocol.IAssistantRegistry
 import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
 
-object AssistantSDK {
+public object AssistantSDK {
     private val config = AtomicReference(AssistantConfig())
     private val provider = AtomicReference<ContextProvider?>(null)
     private val actionProvider = AtomicReference<ActionProvider?>(null)
     private val verifier = AtomicReference<CallerVerifier?>(null)
     private val signalSink = AtomicReference<ISignalSink?>(null)
 
-    fun registerContextProvider(contextProvider: ContextProvider) {
+    public fun registerContextProvider(contextProvider: ContextProvider) {
         provider.set(contextProvider)
     }
 
-    fun unregisterContextProvider() {
+    public fun unregisterContextProvider() {
         provider.set(null)
     }
 
     /**
      * Offers the actions of [provider] to the assistant; it reads them the next time it connects.
      */
-    fun registerActionProvider(provider: ActionProvider) {
+    public fun registerActionProvider(provider: ActionProvider) {
         actionProvider.set(provider)
     }
 
-    fun unregisterActionProvider() {
+    public fun unregisterActionProvider() {
         actionProvider.set(null)
     }
 
-    fun configure(assistantConfig: AssistantConfig) {
+    public fun configure(assistantConfig: AssistantConfig) {
         config.set(assistantConfig)
         verifier.set(null)
     }
 
-    fun notifyChanged(context: Context) {
+    public fun notifyChanged(context: Context) {
         val app = context.applicationContext
         config.get().assistantPackages.forEach { assistant ->
             val target = Intent(Protocol.ACTION_REGISTRY).setPackage(assistant)
@@ -79,7 +79,7 @@ object AssistantSDK {
      * than they allowed, and it accepts [Protocol.SIGNAL_BURST] signals at once, then one every
      * [Protocol.SIGNAL_REFILL_MILLIS] milliseconds; send what matters, not every change.
      */
-    fun signal(context: Context, signal: AssistantSignal): Boolean {
+    public fun signal(context: Context, signal: AssistantSignal): Boolean {
         val app = context.applicationContext
         val trusted = verifier(app)
         val sender by lazy { SignalBroadcast.sender(app) }

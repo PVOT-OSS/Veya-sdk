@@ -21,7 +21,7 @@ import org.prauga.assistant.sdk.protocol.SignalParcel
  * @property notify whether it is worth telling the user now. Veya shows a quiet notification only
  *   when the user also turned notifications on for your app; it is off by default.
  */
-data class AssistantSignal(
+public data class AssistantSignal(
     val type: String,
     val itemId: String,
     val title: String? = null,

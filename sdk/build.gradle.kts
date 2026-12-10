@@ -26,6 +26,10 @@ android {
     publishing { singleVariant("release") { withSourcesJar() } }
 }
 
+kotlin {
+    explicitApi()
+}
+
 dependencies {
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)

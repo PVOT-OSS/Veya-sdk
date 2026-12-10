@@ -6,13 +6,13 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
-class ActionParcel(
-    @JvmField val id: String,
-    @JvmField val name: String,
-    @JvmField val description: String,
-    @JvmField val slotNames: Array<String>,
-    @JvmField val slotKinds: Array<String>,
-    @JvmField val examples: Array<String>,
+public class ActionParcel(
+    @JvmField public val id: String,
+    @JvmField public val name: String,
+    @JvmField public val description: String,
+    @JvmField public val slotNames: Array<String>,
+    @JvmField public val slotKinds: Array<String>,
+    @JvmField public val examples: Array<String>,
 ) : Parcelable {
     init {
         require(slotNames.size == slotKinds.size) { "Each slot needs its kind" }
@@ -31,9 +31,9 @@ class ActionParcel(
         }
     }
 
-    companion object {
+    public companion object {
         @JvmField
-        val CREATOR =
+        public val CREATOR: Parcelable.Creator<ActionParcel> =
             object : Parcelable.Creator<ActionParcel> {
                 override fun createFromParcel(source: Parcel): ActionParcel =
                     ParcelFrame.read(source) {

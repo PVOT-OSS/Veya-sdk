@@ -6,12 +6,12 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
-class ContextTypeParcel(
-    @JvmField val id: String,
-    @JvmField val label: String,
-    @JvmField val synonyms: Array<String>,
-    @JvmField val flagKeys: Array<String>,
-    @JvmField val flagSynonyms: Array<Array<String>>,
+public class ContextTypeParcel(
+    @JvmField public val id: String,
+    @JvmField public val label: String,
+    @JvmField public val synonyms: Array<String>,
+    @JvmField public val flagKeys: Array<String>,
+    @JvmField public val flagSynonyms: Array<Array<String>>,
 ) : Parcelable {
     init {
         require(flagKeys.size == flagSynonyms.size) { "Each flag needs its synonyms" }
@@ -32,9 +32,9 @@ class ContextTypeParcel(
         }
     }
 
-    companion object {
+    public companion object {
         @JvmField
-        val CREATOR =
+        public val CREATOR: Parcelable.Creator<ContextTypeParcel> =
             object : Parcelable.Creator<ContextTypeParcel> {
                 override fun createFromParcel(source: Parcel): ContextTypeParcel =
                     ParcelFrame.read(source) {

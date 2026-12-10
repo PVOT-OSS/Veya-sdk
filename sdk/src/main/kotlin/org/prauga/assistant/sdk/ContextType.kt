@@ -3,11 +3,11 @@
 
 package org.prauga.assistant.sdk
 
-data class ContextType(
+public data class ContextType(
     val id: String,
     val label: String,
     val synonyms: List<String> = emptyList(),
     val flags: List<ContextFlag> = emptyList(),
 )
 
-data class ContextFlag(val key: String, val synonyms: List<String>)
+public data class ContextFlag(val key: String, val synonyms: List<String>)

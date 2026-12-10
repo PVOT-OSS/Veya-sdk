@@ -18,7 +18,7 @@ import org.prauga.assistant.sdk.protocol.Protocol
  *   `{slot}` marks where a slot's value goes: "add {item} to my shopping list". Each slot appears
  *   at most once per example.
  */
-data class AssistantAction(
+public data class AssistantAction(
     val id: String,
     val name: String,
     val description: String,
@@ -77,7 +77,7 @@ data class AssistantAction(
  *
  * @property name lowercase letters and digits, starting with a letter (`item`, `list2`).
  */
-data class ActionSlot(val name: String, val kind: SlotKind = SlotKind.TEXT) {
+public data class ActionSlot(val name: String, val kind: SlotKind = SlotKind.TEXT) {
     init {
         require(NAME.matches(name) && name.length <= Protocol.MAX_SLOT_NAME_CHARS) {
             "Slot name \"$name\" must be a lowercase letter followed by lowercase letters or digits"
@@ -90,7 +90,7 @@ data class ActionSlot(val name: String, val kind: SlotKind = SlotKind.TEXT) {
 }
 
 /** What kind of value a slot holds; the assistant reads requests with it in mind. */
-enum class SlotKind(internal val id: String) {
+public enum class SlotKind(internal val id: String) {
     TEXT(Protocol.SLOT_TEXT),
     NUMBER(Protocol.SLOT_NUMBER),
     DURATION(Protocol.SLOT_DURATION),
@@ -104,11 +104,11 @@ enum class SlotKind(internal val id: String) {
  * What came of an action: [text] is a short sentence the assistant shows the user ("Added milk to
  * Groceries."). [succeeded] is false when the action could not be done; [text] then says why.
  */
-data class ActionResult(val text: String, val succeeded: Boolean = true) {
-    companion object {
-        fun done(text: String) = ActionResult(text, succeeded = true)
+public data class ActionResult(val text: String, val succeeded: Boolean = true) {
+    public companion object {
+        public fun done(text: String): ActionResult = ActionResult(text, succeeded = true)
 
-        fun failed(text: String) = ActionResult(text, succeeded = false)
+        public fun failed(text: String): ActionResult = ActionResult(text, succeeded = false)
     }
 }
 
@@ -117,8 +117,8 @@ data class ActionResult(val text: String, val succeeded: Boolean = true) {
  * for one of [actions]; return within a few seconds, or the assistant tells the user the app did
  * not answer.
  */
-interface ActionProvider {
-    val actions: List<AssistantAction>
+public interface ActionProvider {
+    public val actions: List<AssistantAction>
 
-    fun perform(actionId: String, slots: Map<String, String>): ActionResult
+    public fun perform(actionId: String, slots: Map<String, String>): ActionResult
 }

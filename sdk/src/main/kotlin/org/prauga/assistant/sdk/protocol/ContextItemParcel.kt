@@ -6,16 +6,16 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
-class ContextItemParcel(
-    @JvmField val id: String,
-    @JvmField val type: String,
-    @JvmField val title: String,
-    @JvmField val content: String,
-    @JvmField val timestamp: Long,
-    @JvmField val expiresAt: Long,
-    @JvmField val sensitivity: Int,
-    @JvmField val metadataKeys: Array<String>,
-    @JvmField val metadataValues: Array<String>,
+public class ContextItemParcel(
+    @JvmField public val id: String,
+    @JvmField public val type: String,
+    @JvmField public val title: String,
+    @JvmField public val content: String,
+    @JvmField public val timestamp: Long,
+    @JvmField public val expiresAt: Long,
+    @JvmField public val sensitivity: Int,
+    @JvmField public val metadataKeys: Array<String>,
+    @JvmField public val metadataValues: Array<String>,
 ) : Parcelable {
     init {
         require(metadataKeys.size == metadataValues.size) {
@@ -39,9 +39,9 @@ class ContextItemParcel(
         }
     }
 
-    companion object {
+    public companion object {
         @JvmField
-        val CREATOR =
+        public val CREATOR: Parcelable.Creator<ContextItemParcel> =
             object : Parcelable.Creator<ContextItemParcel> {
                 override fun createFromParcel(source: Parcel): ContextItemParcel =
                     ParcelFrame.read(source) {

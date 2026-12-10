@@ -7,13 +7,13 @@ import android.os.Parcel
 import android.os.Parcelable
 
 /** Something that just happened in an app, pushed to Veya (protocol 4). */
-class SignalParcel(
-    @JvmField val type: String,
-    @JvmField val itemId: String,
-    @JvmField val timestamp: Long,
-    @JvmField val sensitivity: Int,
-    @JvmField val title: String?,
-    @JvmField val notify: Boolean,
+public class SignalParcel(
+    @JvmField public val type: String,
+    @JvmField public val itemId: String,
+    @JvmField public val timestamp: Long,
+    @JvmField public val sensitivity: Int,
+    @JvmField public val title: String?,
+    @JvmField public val notify: Boolean,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -28,9 +28,9 @@ class SignalParcel(
         }
     }
 
-    companion object {
+    public companion object {
         @JvmField
-        val CREATOR =
+        public val CREATOR: Parcelable.Creator<SignalParcel> =
             object : Parcelable.Creator<SignalParcel> {
                 override fun createFromParcel(source: Parcel): SignalParcel =
                     ParcelFrame.read(source) {

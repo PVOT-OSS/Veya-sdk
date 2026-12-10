@@ -6,11 +6,11 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
-class ContextQueryParcel(
-    @JvmField val text: String?,
-    @JvmField val types: Array<String>,
-    @JvmField val since: Long,
-    @JvmField val limit: Int,
+public class ContextQueryParcel(
+    @JvmField public val text: String?,
+    @JvmField public val types: Array<String>,
+    @JvmField public val since: Long,
+    @JvmField public val limit: Int,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -23,11 +23,11 @@ class ContextQueryParcel(
         }
     }
 
-    companion object {
-        const val NO_SINCE = Long.MIN_VALUE
+    public companion object {
+        public const val NO_SINCE: Long = Long.MIN_VALUE
 
         @JvmField
-        val CREATOR =
+        public val CREATOR: Parcelable.Creator<ContextQueryParcel> =
             object : Parcelable.Creator<ContextQueryParcel> {
                 override fun createFromParcel(source: Parcel): ContextQueryParcel =
                     ParcelFrame.read(source) {

@@ -3,7 +3,7 @@
 
 package org.prauga.assistant.sdk
 
-data class ContextItem(
+public data class ContextItem(
     val id: String,
     val type: String,
     val title: String,
@@ -14,13 +14,13 @@ data class ContextItem(
     val metadata: Map<String, String> = emptyMap(),
 )
 
-enum class Sensitivity {
+public enum class Sensitivity {
     PUBLIC,
     PERSONAL,
     SENSITIVE,
 }
 
-data class ContextQuery(
+public data class ContextQuery(
     val text: String?,
     val types: Set<String>,
     val since: Long?,
