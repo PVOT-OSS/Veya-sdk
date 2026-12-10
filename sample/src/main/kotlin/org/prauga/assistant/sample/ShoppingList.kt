@@ -18,7 +18,8 @@ import org.prauga.assistant.sdk.Sensitivity
 
 /**
  * A shopping list kept in memory. It tells Veya the words people use for it ("shopping list",
- * "groceries"), answers "what's on my shopping list", and offers one action: adding an item.
+ * "groceries") and for bought items, answers "what's on my shopping list", and offers two
+ * actions: adding an item and marking one bought.
  * [onAdded] hears of each item added, with its id and name.
  */
 class ShoppingList(
@@ -77,15 +78,35 @@ class ShoppingList(
                         "put {item} on the shopping list",
                         "I need to buy {item}",
                     ),
-            )
+            ),
+            AssistantAction(
+                id = MARK_BOUGHT,
+                name = "Mark as bought",
+                description = "Marks an item on the shopping list as bought.",
+                slots = listOf(ActionSlot(ITEM)),
+                examples =
+                    listOf(
+                        "mark {item} as bought",
+                        "I bought {item}",
+                        "I picked up {item}",
+                    ),
+            ),
         )
 
     override fun perform(actionId: String, slots: Map<String, String>): ActionResult {
-        if (actionId != ADD_ITEM) return ActionResult.failed("")
         val item = slots[ITEM]?.trim().orEmpty()
-        if (item.isEmpty()) return ActionResult.failed("Say what to add.")
-        add(item)
-        return ActionResult.done("Added $item to your shopping list.")
+        return when (actionId) {
+            ADD_ITEM ->
+                if (item.isEmpty()) ActionResult.failed("Say what to add.")
+                else {
+                    add(item)
+                    ActionResult.done("Added $item to your shopping list.")
+                }
+            MARK_BOUGHT ->
+                if (markBought(item)) ActionResult.done("Marked $item as bought.")
+                else ActionResult.failed("$item isn't on your shopping list.")
+            else -> ActionResult.failed("")
+        }
     }
 
     fun add(name: String) {
@@ -95,10 +116,20 @@ class ShoppingList(
         onAdded(entry.id, entry.name)
     }
 
+    private fun markBought(name: String): Boolean {
+        val entry =
+            entries.firstOrNull { !it.bought && it.name.equals(name, ignoreCase = true) }
+                ?: return false
+        entries[entries.indexOf(entry)] = Entry(entry.id, entry.name, entry.added, bought = true)
+        onChange()
+        return true
+    }
+
     companion object {
         const val TYPE = "shopping_item"
         private const val BOUGHT = "bought"
         private const val ADD_ITEM = "shopping.add"
+        private const val MARK_BOUGHT = "shopping.bought"
         private const val ITEM = "item"
     }
 }
