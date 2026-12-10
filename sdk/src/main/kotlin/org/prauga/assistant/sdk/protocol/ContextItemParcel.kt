@@ -6,6 +6,7 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
+/** The wire form of an item; see docs/protocol.md. */
 public class ContextItemParcel(
     @JvmField public val id: String,
     @JvmField public val type: String,

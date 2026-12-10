@@ -14,6 +14,7 @@ import org.prauga.assistant.sdk.protocol.IAssistantRegistry
 import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
 
+/** The entry point: register what your app offers and send signals. Safe from any thread. */
 public object AssistantSDK {
     private val config = AtomicReference(AssistantConfig())
     private val provider = AtomicReference<ContextProvider?>(null)
@@ -21,10 +22,12 @@ public object AssistantSDK {
     private val verifier = AtomicReference<CallerVerifier?>(null)
     private val signalSink = AtomicReference<ISignalSink?>(null)
 
+    /** Shares the data of [contextProvider], replacing one registered before. */
     public fun registerContextProvider(contextProvider: ContextProvider) {
         provider.set(contextProvider)
     }
 
+    /** Stops sharing data; the assistant then gets no items and no vocabulary. */
     public fun unregisterContextProvider() {
         provider.set(null)
     }
@@ -36,15 +39,21 @@ public object AssistantSDK {
         actionProvider.set(provider)
     }
 
+    /** Stops offering actions. */
     public fun unregisterActionProvider() {
         actionProvider.set(null)
     }
 
+    /** Replaces the [AssistantConfig]; call it before registering providers. */
     public fun configure(assistantConfig: AssistantConfig) {
         config.set(assistantConfig)
         verifier.set(null)
     }
 
+    /**
+     * Tells the assistant your data changed, so it drops what it cached of it. The assistant rate
+     * limits these calls; send one per batch of changes.
+     */
     public fun notifyChanged(context: Context) {
         val app = context.applicationContext
         config.get().assistantPackages.forEach { assistant ->

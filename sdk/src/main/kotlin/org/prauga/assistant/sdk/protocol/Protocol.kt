@@ -3,6 +3,7 @@
 
 package org.prauga.assistant.sdk.protocol
 
+/** Versions, names, limits and codes of the binder protocol; see docs/protocol.md. */
 public object Protocol {
     public const val VERSION: Int = 4
     public const val VERSION_DESCRIBE: Int = 2

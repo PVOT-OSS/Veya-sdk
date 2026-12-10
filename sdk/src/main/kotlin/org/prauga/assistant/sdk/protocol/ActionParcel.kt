@@ -6,6 +6,7 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
+/** The wire form of an action; see docs/protocol.md. */
 public class ActionParcel(
     @JvmField public val id: String,
     @JvmField public val name: String,

@@ -6,6 +6,7 @@ package org.prauga.assistant.sdk.protocol
 import android.os.Parcel
 import android.os.Parcelable
 
+/** The wire form of a query; see docs/protocol.md. */
 public class ContextQueryParcel(
     @JvmField public val text: String?,
     @JvmField public val types: Array<String>,
