@@ -5,6 +5,28 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## Unreleased
+
+Protocol version 4, unchanged. Groundwork for 1.0.
+
+### Changed
+
+- `ContextProviderService` is internal. Apps never used it directly; its class name, which an app
+  may name in its manifest, stays the same.
+- `AssistantConfig` checks each `additionalTrustedSigners` digest when it is made, instead of
+  failing later on a binder thread or in `signal`.
+
+### Added
+
+- A stability promise for the protocol and the Kotlin API (docs/stability.md), enforced by
+  explicit API mode and a committed API dump (`sdk/api/sdk.api`) that `apiCheck` compares with
+  every build.
+- A ten-minute guide and reference pages for context, vocabulary, actions and signals, written
+  against what Veya does today, and KDoc for every public type.
+- The sample marks items bought, so its "bought" flag has items to find.
+- Release builds publish a Javadoc jar, sign with a key given as Gradle properties, and
+  `centralBundle` packs a bundle for the Maven Central Portal. Nothing is uploaded by the build.
+
 ## 0.4.0
 
 Protocol version 4. Apps built against 0.3.0 keep working with Veya, and Veya keeps working with
