@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 plugins {
     alias(libs.plugins.android.library)
     `maven-publish`
+    signing
     id("org.jetbrains.kotlinx.binary-compatibility-validator")
 }
 
@@ -28,7 +29,12 @@ android {
     }
     buildFeatures { aidl = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
-    publishing { singleVariant("release") { withSourcesJar() } }
+    publishing {
+        singleVariant("release") {
+            withSourcesJar()
+            withJavadocJar()
+        }
+    }
 }
 
 kotlin {
@@ -87,8 +93,8 @@ publishing {
             pom {
                 name = "Veya assistant SDK"
                 description =
-                    "Lets Android apps share context, vocabulary and actions with the Veya " +
-                        "on-device assistant over a binder protocol."
+                    "Lets Android apps share context, vocabulary, actions and signals with the " +
+                        "Veya on-device assistant over a binder protocol."
                 url = "https://github.com/PVOT-OSS/Veya-sdk"
                 licenses {
                     license {
@@ -112,4 +118,34 @@ publishing {
             }
         }
     }
+    repositories { maven(layout.buildDirectory.dir("staging")) { name = "staging" } }
+}
+
+// Keys come only from Gradle properties or ORG_GRADLE_PROJECT_* variables, so none is committed.
+// Without one, local publishing stays unsigned and centralBundle refuses to run.
+val signingKey = providers.gradleProperty("signingInMemoryKey")
+
+signing {
+    isRequired = false
+    if (signingKey.isPresent) {
+        useInMemoryPgpKeys(
+            providers.gradleProperty("signingInMemoryKeyId").orNull,
+            signingKey.get(),
+            providers.gradleProperty("signingInMemoryKeyPassword").orNull,
+        )
+    }
+    sign(publishing.publications["release"])
+}
+
+tasks.register<Zip>("centralBundle") {
+    group = "publishing"
+    description = "Packs the signed release for upload to the Maven Central Portal."
+    dependsOn("publishReleasePublicationToStagingRepository")
+    val signed = signingKey.isPresent
+    doFirst { check(signed) { "centralBundle needs signingInMemoryKey; see README.md" } }
+    from(layout.buildDirectory.dir("staging")) {
+        include("org/prauga/assistant/assistant-sdk/$version/**")
+    }
+    destinationDirectory = layout.buildDirectory.dir("distributions")
+    archiveFileName = "assistant-sdk-$version-bundle.zip"
 }
