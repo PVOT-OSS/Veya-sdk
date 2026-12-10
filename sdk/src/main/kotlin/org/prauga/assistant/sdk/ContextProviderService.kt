@@ -17,7 +17,7 @@ import org.prauga.assistant.sdk.protocol.IContextProvider
 import org.prauga.assistant.sdk.protocol.ISignalSink
 import org.prauga.assistant.sdk.protocol.Protocol
 
-class ContextProviderService : Service() {
+internal class ContextProviderService : Service() {
     private val binder =
         object : IContextProvider.Stub() {
             override fun protocolVersion(): Int = Protocol.VERSION
