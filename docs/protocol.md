@@ -22,8 +22,9 @@ The protocol is **append-only**:
   codes) never change value and are never reused.
 - `Protocol.VERSION` only goes up.
 
-`ProtocolCompatTest` pins all of the above, for every version up to 4. Changing one of the pinned values is a
-breaking change and fails the build.
+`ProtocolCompatTest` pins all of the above, for every version up to 4. Changing one of the pinned
+values is a breaking change and fails the build. [stability.md](stability.md) has the whole promise,
+including the Kotlin API.
 
 ## Versions
 

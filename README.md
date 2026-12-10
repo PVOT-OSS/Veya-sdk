@@ -197,8 +197,12 @@ To add an item without Veya asking, and so try the broadcast path of signals, ru
 Requirements: JDK 21 and the Android SDK (set `sdk.dir` in `local.properties` or `ANDROID_HOME`).
 
 ```sh
-./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:publishToMavenLocal :sample:assembleDebug
+./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sdk:publishToMavenLocal :sample:assembleDebug
 ```
+
+`apiCheck` compares the public Kotlin API with `sdk/api/sdk.api` and fails on any difference. When
+a change to the API is intended and allowed by [docs/stability.md](docs/stability.md), run
+`./gradlew :sdk:apiDump` and commit the new dump with it.
 
 `ProtocolCompatTest` pins the protocol version, the AIDL methods, their transaction codes and their
 one-way flags. If it fails, the change would break apps already installed; see
