@@ -98,7 +98,7 @@ Descriptor `org.prauga.assistant.sdk.protocol.IContextProvider`. Transaction cod
 
 - `protocolVersion()` returns `Protocol.VERSION` of the SDK the app was built with.
 - `requestSync()` is a hint that Veya is about to ask; the SDK does nothing more than verify the
-  caller.
+  caller. Veya does not call it today.
 - `query()` returns at most `limit` items (clamped to 1..`MAX_ITEMS_PER_CALL`) matching the query,
   never above the app's `maxSensitivity()`.
 - `types()` returns the ids of at most `MAX_TYPES` types; `describe()` returns the same types with
@@ -141,7 +141,8 @@ Descriptor `org.prauga.assistant.sdk.protocol.IAssistantRegistry`.
 - `remove()` and `removeAll()` drop donated items; the callback gets the number of ids passed, or
   0 for `removeAll`, or a negative result code.
 - `notifyChanged()` tells Veya to drop what it cached from the app. `AssistantSDK.notifyChanged()`
-  calls it on every assistant package. The SDK has no client helper for donations in 0.3.0.
+  calls it on every assistant package. The SDK has no client helper for donations yet. Veya rate
+  limits all registry calls from one UID together.
 
 ## `IResultCallback` (implemented by the app)
 
