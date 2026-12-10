@@ -31,10 +31,10 @@ public class ContextQueryParcel(
         public val CREATOR: Parcelable.Creator<ContextQueryParcel> =
             object : Parcelable.Creator<ContextQueryParcel> {
                 override fun createFromParcel(source: Parcel): ContextQueryParcel =
-                    ParcelFrame.read(source) {
+                    ParcelFrame.read(source) { end ->
                         ContextQueryParcel(
                             text = source.readString(),
-                            types = source.createStringArray() ?: emptyArray(),
+                            types = ParcelFrame.strings(source, end) ?: emptyArray(),
                             since = source.readLong(),
                             limit = source.readInt(),
                         )

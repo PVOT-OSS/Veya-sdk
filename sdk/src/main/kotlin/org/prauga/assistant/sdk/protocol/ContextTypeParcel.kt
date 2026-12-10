@@ -38,16 +38,16 @@ public class ContextTypeParcel(
         public val CREATOR: Parcelable.Creator<ContextTypeParcel> =
             object : Parcelable.Creator<ContextTypeParcel> {
                 override fun createFromParcel(source: Parcel): ContextTypeParcel =
-                    ParcelFrame.read(source) {
+                    ParcelFrame.read(source) { end ->
                         val id = source.readString().orEmpty()
                         val label = source.readString().orEmpty()
-                        val synonyms = source.createStringArray() ?: emptyArray()
+                        val synonyms = ParcelFrame.strings(source, end) ?: emptyArray()
                         val count = source.readInt().coerceIn(0, Protocol.MAX_FLAGS)
                         val keys = Array(count) { "" }
                         val words = Array(count) { emptyArray<String>() }
                         for (i in 0 until count) {
                             keys[i] = source.readString().orEmpty()
-                            words[i] = source.createStringArray() ?: emptyArray()
+                            words[i] = ParcelFrame.strings(source, end) ?: emptyArray()
                         }
                         ContextTypeParcel(id, label, synonyms, keys, words)
                     }

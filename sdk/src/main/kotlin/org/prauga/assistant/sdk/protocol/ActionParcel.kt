@@ -37,13 +37,13 @@ public class ActionParcel(
         public val CREATOR: Parcelable.Creator<ActionParcel> =
             object : Parcelable.Creator<ActionParcel> {
                 override fun createFromParcel(source: Parcel): ActionParcel =
-                    ParcelFrame.read(source) {
+                    ParcelFrame.read(source) { end ->
                         val id = source.readString().orEmpty()
                         val name = source.readString().orEmpty()
                         val description = source.readString().orEmpty()
-                        val names = source.createStringArray() ?: EMPTY
-                        val kinds = source.createStringArray() ?: EMPTY
-                        val examples = source.createStringArray() ?: EMPTY
+                        val names = ParcelFrame.strings(source, end) ?: EMPTY
+                        val kinds = ParcelFrame.strings(source, end) ?: EMPTY
+                        val examples = ParcelFrame.strings(source, end) ?: EMPTY
                         val slots = minOf(names.size, kinds.size)
                         ActionParcel(
                             id,

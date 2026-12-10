@@ -29,4 +29,18 @@ internal object ParcelFrame {
     }
 
     fun hasMore(source: Parcel, end: Int): Boolean = source.dataPosition() < end
+
+    /**
+     * A string array that must fit before [end]. Every string takes at least four bytes, so a count
+     * the frame can't hold is a malformed reply, refused before Android allocates that many.
+     */
+    fun strings(source: Parcel, end: Int): Array<String>? {
+        val at = source.dataPosition()
+        val count = source.readInt()
+        source.setDataPosition(at)
+        require(count <= (end - at - Int.SIZE_BYTES) / Int.SIZE_BYTES) {
+            "String array longer than its frame"
+        }
+        return source.createStringArray()
+    }
 }

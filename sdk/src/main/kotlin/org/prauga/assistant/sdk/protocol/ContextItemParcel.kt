@@ -45,7 +45,7 @@ public class ContextItemParcel(
         public val CREATOR: Parcelable.Creator<ContextItemParcel> =
             object : Parcelable.Creator<ContextItemParcel> {
                 override fun createFromParcel(source: Parcel): ContextItemParcel =
-                    ParcelFrame.read(source) {
+                    ParcelFrame.read(source) { end ->
                         ContextItemParcel(
                             id = source.readString().orEmpty(),
                             type = source.readString().orEmpty(),
@@ -54,8 +54,8 @@ public class ContextItemParcel(
                             timestamp = source.readLong(),
                             expiresAt = source.readLong(),
                             sensitivity = source.readInt(),
-                            metadataKeys = source.createStringArray() ?: EMPTY,
-                            metadataValues = source.createStringArray() ?: EMPTY,
+                            metadataKeys = ParcelFrame.strings(source, end) ?: EMPTY,
+                            metadataValues = ParcelFrame.strings(source, end) ?: EMPTY,
                         )
                     }
 

@@ -228,4 +228,17 @@ class ParcelTest {
     fun rejectsFramesLongerThanTheData() {
         roundTrip({ it.writeInt(10_000) }, ContextItemParcel.CREATOR::createFromParcel)
     }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsAStringArrayLongerThanItsFrame() {
+        roundTrip(
+            { dest ->
+                ParcelFrame.write(dest) {
+                    dest.writeString("milk")
+                    dest.writeInt(Int.MAX_VALUE)
+                }
+            },
+            ContextQueryParcel.CREATOR::createFromParcel,
+        )
+    }
 }
