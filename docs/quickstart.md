@@ -36,16 +36,7 @@ For tests, add `testImplementation("org.prauga.assistant:assistant-sdk-testing:1
 There is no manifest change, no permission and no `INTERNET`: the SDK's manifest merges in the
 service Veya binds to and the `<queries>` your app needs to see Veya. Min SDK is 23.
 
-## 2. Pin Veya (1 minute)
-
-The SDK talks only to a Veya whose signing certificate you trust. A Veya signed with the same key
-as your app needs nothing here. For any other, get its SHA-256 from the Veya APK you use:
-
-```sh
-apksigner verify --print-certs veya.apk | grep SHA-256
-```
-
-## 3. Share your data and its words (3 minutes)
+## 2. Share your data and its words (3 minutes)
 
 ```kotlin
 class ShoppingList : ContextProvider {
@@ -87,7 +78,7 @@ class ShoppingList : ContextProvider {
 from the answer; an exported activity of yours has to take it.
 [context.md](context.md) and [vocabulary.md](vocabulary.md) explain every field.
 
-## 4. Offer an action (2 minutes)
+## 3. Offer an action (2 minutes)
 
 Make the same class an `ActionProvider`:
 
@@ -124,13 +115,12 @@ The examples are how Veya recognises the request, so write them as people talk. 
 sends, pays or deletes `effect = ActionEffect.CONFIRM`, and Veya asks before it runs. See
 [actions.md](actions.md).
 
-## 5. Register at startup (1 minute)
+## 4. Register at startup (1 minute)
 
 ```kotlin
 class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        AssistantSDK.configure(AssistantConfig(additionalTrustedSigners = setOf(VEYA_SHA256)))
         val list = ShoppingList()
         AssistantSDK.registerContextProvider(list)
         AssistantSDK.registerActionProvider(list)
@@ -155,7 +145,7 @@ AssistantSDK.register {
 }
 ```
 
-## 6. Send signals and change notices (1 minute)
+## 5. Send signals and change notices (1 minute)
 
 When something happens the user may want to hear about, send a signal; when your data changes,
 tell Veya to drop its cache:
@@ -179,7 +169,7 @@ fun add(name: String) {
 
 See [signals.md](signals.md) for limits and what Veya does with them.
 
-## 7. Try it (1 minute)
+## 6. Try it (1 minute)
 
 1. Install Veya and your app. Your app appears in Veya's Apps screen as soon as it is installed.
 2. Open it there and turn it on. That allows items up to `PERSONAL`; the user can change it.
@@ -187,9 +177,9 @@ See [signals.md](signals.md) for limits and what Veya does with them.
 
 ## When nothing happens
 
-- **Your app is listed but Veya finds nothing.** Your app doesn't trust the Veya you installed.
-  Logcat, tag `VeyaSDK`, shows the digest to pin; `AssistantSDK.status(context)` says
-  `NOT_TRUSTED`, and Veya says so on your app's page.
+- **Your app is listed but Veya finds nothing.** `AssistantSDK.status(context)` tells why. A release
+  build of your app does not answer a test build of Veya (`org.prauga.assistant.dev`); see
+  [Trust](context.md#trust).
 - **"What's on my …" is not understood.** The request has to use one of your synonyms as a whole
   phrase; add the words people really say. Veya re-reads them when it next connects to your app.
 - **An item is missing.** It is above the sensitivity the user allowed, past its `expiresAt`, or

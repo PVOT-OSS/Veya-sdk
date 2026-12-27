@@ -20,8 +20,9 @@ docs/stability.md holds. Apps built against 0.4.0 keep working with Veya.
 - Items and signals carry a `link` the user can open from an answer or a notification.
 - A request has an id and runs once; Veya can ask again what came of a slow one.
 - `AssistantSDK.register { }`, a short form for types, items and actions.
-- `AssistantSDK.status()`, a log line with the certificate to pin, and trust without a pin for a
-  Veya signed with the app's own key.
+- No key to pin: an app with the SDK answers Veya by its package name and permission.
+  `AssistantConfig.trustedSigners` narrows that to certificates you name.
+- `AssistantSDK.status()` tells whether Veya is installed and trusted.
 - `assistant-sdk-testing`, with `FakeVeya` to test what an app offers without a phone.
 - A `v*` tag publishes to `https://pvot-oss.github.io/Veya-sdk/maven` and makes a GitHub release.
 - A stability promise for the protocol and the Kotlin API (docs/stability.md), enforced by explicit
@@ -32,7 +33,7 @@ docs/stability.md holds. Apps built against 0.4.0 keep working with Veya.
 
 - `query` and `perform` are `suspend` functions, and `perform` takes an `ActionRequest`.
 - `ContextProviderService` is internal; its class name stays the same.
-- `AssistantConfig` checks each `additionalTrustedSigners` digest when it is made.
+- `AssistantConfig.additionalTrustedSigners` is now `trustedSigners`, checked when the config is made.
 - An app whose code throws while listing or answering shares nothing instead of failing the call.
 
 ## 0.4.0

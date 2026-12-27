@@ -135,5 +135,5 @@ veya.undo(said)
 ## What the user controls
 
 Actions run only for apps the user turned on in Veya's Apps screen; actions are allowed by default
-there and can be switched off per app. An app whose SDK has not pinned Veya's signer (see
+there and can be switched off per app. An app that does not trust the Veya installed (see
 [context.md](context.md#trust)) offers Veya no actions at all.

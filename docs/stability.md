@@ -72,5 +72,5 @@ These belong to Veya and get better without a new SDK:
   today's values so you can design for them;
 - what Veya shows in its own screens.
 
-The SDK may also start trusting more Veya builds out of the box (official signing certificates and
-package names), which needs no change in your app.
+The SDK may also start answering more Veya builds out of the box, by package name, which needs no
+change in your app.

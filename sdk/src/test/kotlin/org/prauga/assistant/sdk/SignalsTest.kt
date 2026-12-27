@@ -125,7 +125,7 @@ class SignalsTest {
     }
 
     @Test
-    fun withoutAPinnedVeyaNothingLeavesTheApp() {
+    fun withoutVeyaInstalledNothingLeavesTheApp() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         AssistantSDK.configure(AssistantConfig())
         assertFalse(AssistantSDK.signal(app, signal))

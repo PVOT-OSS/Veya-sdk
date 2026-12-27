@@ -4,22 +4,25 @@
 package org.prauga.assistant.sdk
 
 /**
- * Which assistant the SDK answers.
+ * Which assistant the SDK answers. You need none of this for Veya: an app with the SDK is found and
+ * connected once the user turns it on there.
  *
- * @property additionalTrustedSigners SHA-256 digests of the signing certificates of the assistant
- *   builds you trust, as hex with or without colons. Checked when the config is made.
  * @property assistantPackages the package names the assistant may run as.
+ * @property trustedSigners SHA-256 digests of signing certificates, as hex with or without colons.
+ *   When there are any, only an assistant signed with one of them is answered; without, its package
+ *   name and Veya's permission are enough. Checked when the config is made.
  */
 public data class AssistantConfig(
-    val additionalTrustedSigners: Set<String> = emptySet(),
     val assistantPackages: Set<String> = DEFAULT_PACKAGES,
+    val trustedSigners: Set<String> = emptySet(),
 ) {
     init {
-        additionalTrustedSigners.forEach(CallerVerifier::parseHex)
+        trustedSigners.forEach(CallerVerifier::parseHex)
     }
 
     public companion object {
-        public val DEFAULT_PACKAGES: Set<String> =
-            setOf("org.prauga.assistant", "org.prauga.assistant.dev")
+        internal const val TEST_BUILD = "org.prauga.assistant.dev"
+
+        public val DEFAULT_PACKAGES: Set<String> = setOf("org.prauga.assistant", TEST_BUILD)
     }
 }

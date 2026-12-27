@@ -4,7 +4,6 @@
 package org.prauga.assistant.sample
 
 import android.app.Application
-import org.prauga.assistant.sdk.AssistantConfig
 import org.prauga.assistant.sdk.AssistantSDK
 import org.prauga.assistant.sdk.AssistantSignal
 
@@ -14,10 +13,6 @@ class SampleApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val signer = getString(R.string.veya_signer_sha256)
-        if (signer.isNotBlank()) {
-            AssistantSDK.configure(AssistantConfig(additionalTrustedSigners = setOf(signer)))
-        }
         list =
             ShoppingList(
                 onChange = { AssistantSDK.notifyChanged(this) },

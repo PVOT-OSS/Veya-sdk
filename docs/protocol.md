@@ -68,15 +68,15 @@ Inside the provider, every method except `protocolVersion()` first checks the ca
 (`Binder.getCallingUid()`):
 
 1. One of the UID's packages must be in `AssistantConfig.assistantPackages`, and
-2. that package's signing certificates must be pinned: the SHA-256 of each certificate is compared
-   with `OfficialSigners.SHA256` plus `AssistantConfig.additionalTrustedSigners`. With several
-   signers, every one must be pinned; with a single signer and a rotation lineage (API 28+), any
-   certificate in the lineage may be.
+2. one of these must hold: the package is signed with the app's own key; `trustedSigners` is empty and
+   the package is not the test build `org.prauga.assistant.dev`, or the app is debuggable; or the
+   package's certificates are among `trustedSigners`, compared by SHA-256. With several signers, every
+   one must be there; with a single signer and a rotation lineage (API 28+), any certificate in the
+   lineage may be.
 
-An unverified caller gets empty answers: no items, no types, `SENSITIVITY_PUBLIC`, no actions, and
-`ACTION_REFUSED` from `perform`. The SDK ships with no official signer yet; apps pin Veya's
-certificate through `additionalTrustedSigners`. An assistant package signed with the same key as the
-app itself is trusted without a pin.
+The bind permission, which Android checks before any of this, keeps every other app out. An
+unverified caller gets empty answers: no items, no types, `SENSITIVITY_PUBLIC`, no actions, and
+`ACTION_REFUSED` from `perform` and `request`.
 
 On the registry, Veya checks that the calling UID owns the `packageName` it passes
 (`RESULT_CALLER_MISMATCH` otherwise) and rate-limits each UID (`RESULT_RATE_LIMITED`).
@@ -203,9 +203,9 @@ SDK picks the first that works:
    caller) and sends each signal with the one-way `ISignalSink.signal()`: no process start, no
    wait. The SDK drops the sink when Veya's process dies.
 2. **Broadcast, otherwise.** The SDK sends an explicit broadcast (`setPackage`) with action
-   `ACTION_SIGNAL` to each assistant package that passes the same signer check the SDK applies to
+   `ACTION_SIGNAL` to each assistant package that passes the same check the SDK applies to
    incoming calls (see [Caller verification](#caller-verification)), so a signal never leaves the
-   app for an unpinned Veya. The broadcast requires the receiver to hold the bind permission, which
+   app for a Veya it does not trust. The broadcast requires the receiver to hold the bind permission, which
    only Veya, its definer with `signature` protection, holds. Explicit broadcasts reach manifest
    receivers on every Android version, so this wakes Veya when it is not running.
 

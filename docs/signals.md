@@ -39,14 +39,14 @@ The constructor throws on an empty or too long `type` or `itemId`.
 ## Sending
 
 `signal` returns at once and may be called from any thread, even while your app is in the
-background. It returns false when no trusted Veya could be given the signal, for example before
-you pinned Veya's signer.
+background. It returns false when no trusted Veya could be given the signal, for example when it
+isn't installed.
 
 The SDK picks the first path that works:
 
 1. **Binder**, while Veya is connected to your app: a one-way call, no process start.
-2. **Broadcast** otherwise: an explicit broadcast that wakes Veya, sent only to a Veya signed with a
-   key you pinned, and readable only by a holder of Veya's signature permission. It carries a token
+2. **Broadcast** otherwise: an explicit broadcast that wakes Veya, sent only to a Veya you
+   trust, and readable only by a holder of Veya's signature permission. It carries a token
    that proves your app sent it.
 
 Neither path reports back: a signal is a hint, not a transaction.

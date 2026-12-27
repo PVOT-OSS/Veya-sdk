@@ -15,7 +15,7 @@ import org.prauga.assistant.sdk.protocol.SignalParcel
 
 /**
  * Hands a signal to Veya: over the sink Veya gave the app while it is reachable, otherwise as a
- * broadcast to each assistant package signed with a pinned key.
+ * broadcast to each assistant package the app trusts.
  */
 internal class SignalSender(
     private val sink: () -> ISignalSink?,

@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.RemoteException
@@ -107,9 +108,8 @@ public object AssistantSDK {
 
     /**
      * Tells Veya that [signal] just happened. Returns at once: while Veya is reachable over binder
-     * the signal goes there one-way; otherwise it is broadcast to each installed Veya signed with a
-     * pinned key, which works even when Veya is not running. Returns false when no trusted Veya
-     * could be given it, for example before [configure] pinned Veya's signer.
+     * the signal goes there one-way; otherwise it is broadcast to each installed Veya you trust,
+     * which works even when Veya is not running. Returns false when there is none.
      *
      * Veya keeps a signal only when the user turned your app on and the signal is no more sensitive
      * than they allowed, and it accepts [Protocol.SIGNAL_BURST] signals at once, then one every
@@ -151,12 +151,14 @@ public object AssistantSDK {
             CallerVerifier(
                 packagesForUid = packages::getPackagesForUid,
                 signers = PackageSigners(packages)::of,
-                trustedSha256 = OfficialSigners.SHA256 + current.additionalTrustedSigners,
+                pinnedSha256 = current.trustedSigners,
                 assistantPackages = current.assistantPackages,
                 signedLikeUs = {
                     packages.checkSignatures(context.packageName, it) ==
                         PackageManager.SIGNATURE_MATCH
                 },
+                allowTestBuild =
+                    context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
                 onRefused = ::warnOnce,
             )
         verifier.compareAndSet(null, created)
@@ -165,11 +167,11 @@ public object AssistantSDK {
 
     private val warned = AtomicBoolean()
 
-    private fun warnOnce(assistant: String, signer: SignerSet?) {
-        val digest = signer?.digests?.lastOrNull() ?: return
+    private fun warnOnce(assistant: String, signer: SignerSet) {
+        val digest = signer.digests.lastOrNull() ?: return
         if (!warned.compareAndSet(false, true)) return
         val hex = digest.joinToString("") { "%02x".format(it) }
-        Log.w(TAG, "$assistant gets nothing: pin its certificate in AssistantConfig, SHA-256 $hex")
+        Log.w(TAG, "$assistant is not trusted and gets nothing; its certificate has SHA-256 $hex")
     }
 
     internal val runner = ActionRunner()

@@ -9,8 +9,8 @@ public enum class AssistantStatus {
     NOT_INSTALLED,
 
     /**
-     * One is installed, but its signing certificate is not trusted, so it gets nothing from your
-     * app. Pin it with [AssistantConfig.additionalTrustedSigners].
+     * One is installed, but gets nothing from your app: it is a test build and your app is not, or it
+     * is not signed with a key in [AssistantConfig.trustedSigners].
      */
     NOT_TRUSTED,
 

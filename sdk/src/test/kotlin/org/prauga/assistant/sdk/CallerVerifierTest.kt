@@ -38,7 +38,7 @@ class CallerVerifierTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun aMalformedSignerFailsWhenTheAppConfiguresTheSdk() {
-        AssistantConfig(additionalTrustedSigners = setOf(pinned.replace('D', 'G')))
+        AssistantConfig(trustedSigners = setOf(pinned.replace('D', 'G')))
     }
 
     @Test
@@ -57,6 +57,22 @@ class CallerVerifierTest {
         assertFalse(verifier.isTrusted(IMPOSTOR_UID))
         assertFalse(verifier.isTrusted(EVIL_UID))
         assertEquals(listOf("org.prauga.assistant.dev"), refused)
+    }
+
+    @Test
+    fun withoutPinsVeyaIsKnownByNameAndItsTestBuildOnlyByTestBuilds() {
+        fun named(allowTestBuild: Boolean) =
+            CallerVerifier(
+                { uids[it] },
+                { SignerSet.Lineage(listOf(otherBytes)) },
+                emptySet(),
+                AssistantConfig.DEFAULT_PACKAGES,
+                allowTestBuild = allowTestBuild,
+            )
+        assertTrue(named(false).isTrusted(VEYA_UID))
+        assertFalse(named(false).isTrusted(IMPOSTOR_UID))
+        assertTrue(named(true).isTrusted(IMPOSTOR_UID))
+        assertFalse(named(true).isTrusted(EVIL_UID))
     }
 
     @Test
@@ -99,13 +115,6 @@ class CallerVerifierTest {
     }
 
     @Test
-    fun failsClosedWithoutPinnedKeys() {
-        val signers =
-            mapOf((VEYA_UID to "org.prauga.assistant") to SignerSet.Lineage(listOf(pinnedBytes)))
-        assertFalse(verifier(signers, pins = emptySet()).isTrusted(VEYA_UID))
-    }
-
-    @Test
     fun signalsGoOnlyToAnAssistantPackageSignedWithAPinnedKey() {
         val signers =
             mapOf(
@@ -118,7 +127,6 @@ class CallerVerifierTest {
         assertTrue(verifier.isTrustedPackage("org.prauga.assistant"))
         assertFalse(verifier.isTrustedPackage("org.prauga.assistant.dev"))
         assertFalse(verifier.isTrustedPackage("com.evil.app"))
-        assertFalse(verifier(signers, pins = emptySet()).isTrustedPackage("org.prauga.assistant"))
     }
 
     @Test

@@ -5,6 +5,7 @@ package org.prauga.assistant.sdk
 
 import android.content.Context
 import android.content.pm.Signature
+import android.content.pm.SigningInfo
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import kotlin.coroutines.Continuation
@@ -24,6 +25,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -286,9 +288,14 @@ class ActionsTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val packages = shadowOf(app.packageManager)
         packages.setPackagesForUid(Process.myUid(), app.packageName)
-        @Suppress("DEPRECATION")
-        packages.getInternalMutablePackageInfo(app.packageName).signatures =
-            arrayOf(Signature("00"))
+        val key = arrayOf(Signature("00"))
+        val signing = Shadow.newInstanceOf(SigningInfo::class.java)
+        shadowOf(signing).setSignatures(key)
+        packages.getInternalMutablePackageInfo(app.packageName).apply {
+            @Suppress("DEPRECATION")
+            signatures = key
+            signingInfo = signing
+        }
         AssistantSDK.configure(AssistantConfig(assistantPackages = setOf(app.packageName)))
         try {
             val service = Robolectric.buildService(ContextProviderService::class.java).create().get()

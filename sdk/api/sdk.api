@@ -126,8 +126,8 @@ public final class org/prauga/assistant/sdk/AssistantConfig {
 	public final fun copy (Ljava/util/Set;Ljava/util/Set;)Lorg/prauga/assistant/sdk/AssistantConfig;
 	public static synthetic fun copy$default (Lorg/prauga/assistant/sdk/AssistantConfig;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Lorg/prauga/assistant/sdk/AssistantConfig;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAdditionalTrustedSigners ()Ljava/util/Set;
 	public final fun getAssistantPackages ()Ljava/util/Set;
+	public final fun getTrustedSigners ()Ljava/util/Set;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

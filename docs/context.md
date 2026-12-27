@@ -89,16 +89,25 @@ calls, so send one per batch of changes, not one per row.
 
 ## Trust
 
-Only Veya can bind your app's provider service, and the SDK answers only a Veya whose package and
-signing certificate you pinned:
+Nothing to set up: Veya finds every app with the SDK, and connects to yours once the user turns it
+on. Your provider service answers only a caller that
+
+- holds the permission `org.prauga.assistant.permission.BIND_CONTEXT_PROVIDER`, which Veya defines
+  and Android gives only to apps signed with Veya's key; and
+- is Veya's package, `org.prauga.assistant`. Its test build, `org.prauga.assistant.dev`, is answered
+  only by debuggable apps and by apps signed with the same key.
+
+That leaves an app someone installed under Veya's own name instead of Veya. If your data calls for
+ruling that out too, name the signing certificates you accept, and only a Veya signed with one of
+them is answered:
 
 ```kotlin
-AssistantSDK.configure(AssistantConfig(additionalTrustedSigners = setOf(VEYA_SHA256)))
+AssistantSDK.configure(AssistantConfig(trustedSigners = setOf(VEYA_SHA256)))
 ```
 
-A Veya signed with the same key as your app is trusted without that: the same developer made both.
+Get the digest of a Veya build with `apksigner verify --print-certs veya.apk`. Remember that builds
+from different stores can be signed with different keys. A malformed digest throws when the
+`AssistantConfig` is made.
 
-Until your app trusts it, Veya lists your app and the user can turn it on, but it gets no items, no words
-and no actions; `AssistantSDK.status(context)` is then `NOT_TRUSTED`. Get the digest of the Veya build you use with
-`apksigner verify --print-certs veya.apk`. A malformed digest throws when the `AssistantConfig` is
-made.
+A Veya you don't trust still lists your app, but gets no items, no words and no actions;
+`AssistantSDK.status(context)` is then `NOT_TRUSTED`.
