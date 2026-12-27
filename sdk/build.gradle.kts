@@ -14,7 +14,7 @@ plugins {
 
 group = "org.prauga.assistant"
 
-version = "0.4.0"
+version = providers.gradleProperty("version").get()
 
 android {
     namespace = "org.prauga.assistant.sdk"
@@ -118,7 +118,10 @@ publishing {
             }
         }
     }
-    repositories { maven(layout.buildDirectory.dir("staging")) { name = "staging" } }
+    repositories {
+        maven(layout.buildDirectory.dir("staging")) { name = "staging" }
+        providers.gradleProperty("releaseRepo").orNull?.let { maven(it) { name = "release" } }
+    }
 }
 
 // Keys come only from Gradle properties or ORG_GRADLE_PROJECT_* variables, so none is committed.

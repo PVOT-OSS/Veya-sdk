@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check the tag matches the SDK version
+        id: version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match version $version in gradle.properties" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build, test and check the API
+        run: ./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sample:assembleDebug
+
+      - name: Check out the Maven repository (gh-pages)
+        run: |
+          git fetch origin gh-pages:gh-pages || true
+          if git show-ref --quiet refs/heads/gh-pages; then
+            git worktree add pages gh-pages
+          else
+            git worktree add --orphan -b gh-pages pages
+          fi
+
+      - name: Refuse to overwrite a released version
+        run: |
+          if [ -d "pages/maven/org/prauga/assistant/assistant-sdk/${{ steps.version.outputs.version }}" ]; then
+            echo "${{ steps.version.outputs.version }} is already published" >&2
+            exit 1
+          fi
+
+      - name: Publish into the Maven repository
+        run: ./gradlew :sdk:publishReleasePublicationToReleaseRepository -PreleaseRepo="$PWD/pages/maven"
+
+      - name: Push the Maven repository
+        working-directory: pages
+        run: |
+          touch .nojekyll
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Veya SDK ${{ steps.version.outputs.version }}"
+          git push origin gh-pages
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${{ steps.version.outputs.version }}
+          cp sdk/build/outputs/aar/sdk-release.aar "assistant-sdk-$version.aar"
+          cp "pages/maven/org/prauga/assistant/assistant-sdk/$version/assistant-sdk-$version-sources.jar" .
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "Veya SDK $version" \
+            --notes "Add maven(\"https://pvot-oss.github.io/Veya-sdk/maven\") and depend on org.prauga.assistant:assistant-sdk:$version. Changes: https://github.com/PVOT-OSS/Veya-sdk/blob/$GITHUB_REF_NAME/CHANGELOG.md" \
+            "assistant-sdk-$version.aar" "assistant-sdk-$version-sources.jar"

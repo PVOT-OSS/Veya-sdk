@@ -5,8 +5,18 @@ SPDX-License-Identifier: Apache-2.0
 
 # Releasing
 
-Releases go to Maven Central through the Central Portal, under the `org.prauga.assistant`
-namespace. The build signs the publication and packs the bundle; it never uploads anything, and no
+1. Set `version` in `gradle.properties`, and the version in `docs/quickstart.md` and
+   `CHANGELOG.md`. Merge to `main`.
+2. Tag that commit `v<version>` and push the tag.
+
+The Release workflow checks the tag against the version, builds and tests, publishes to
+`https://pvot-oss.github.io/Veya-sdk/maven` (the `gh-pages` branch) and creates the GitHub release.
+A published version is never overwritten.
+
+## Maven Central
+
+The build can also pack a release for the Central Portal, under the `org.prauga.assistant`
+namespace. It signs the publication and packs the bundle; it never uploads anything, and no
 key or token is kept in the repository. Pass the signing key as Gradle properties, from
 `~/.gradle/gradle.properties` or the environment:
 
