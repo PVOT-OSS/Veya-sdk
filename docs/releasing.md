@@ -27,10 +27,10 @@ key or token is kept in the repository. Pass the signing key as Gradle propertie
 | `signingInMemoryKeyPassword` | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` |
 
 ```sh
-./gradlew :sdk:apiCheck :sdk:testDebugUnitTest :sdk:centralBundle
+./gradlew :sdk:apiCheck :sdk:testDebugUnitTest :sdk:centralBundle :testing:centralBundle
 ```
 
-writes `sdk/build/distributions/assistant-sdk-<version>-bundle.zip`: the AAR, sources, Javadoc,
+writes `build/distributions/<artifact>-<version>-bundle.zip` in each module: the AAR, sources, Javadoc,
 Gradle module and POM with their signatures and checksums. Upload it in the Central Portal
 (Publish Component) or with its Publisher API, using a Portal token. Without a key,
 `publishToMavenLocal` still works, unsigned, and `centralBundle` stops with an error.

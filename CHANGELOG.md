@@ -5,29 +5,35 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
-## 0.5.0
+## 1.0.0
 
-Protocol version 4, unchanged. The first release on a public Maven repository, and groundwork for
-1.0.
-
-### Changed
-
-- `ContextProviderService` is internal. Apps never used it directly; its class name, which an app
-  may name in its manifest, stays the same.
-- `AssistantConfig` checks each `additionalTrustedSigners` digest when it is made, instead of
-  failing later on a binder thread or in `signal`.
+Protocol version 5, and the first release on a public Maven repository. From here on
+docs/stability.md holds. Apps built against 0.4.0 keep working with Veya.
 
 ### Added
 
-- A stability promise for the protocol and the Kotlin API (docs/stability.md), enforced by
-  explicit API mode and a committed API dump (`sdk/api/sdk.api`) that `apiCheck` compares with
-  every build.
-- A ten-minute guide and reference pages for context, vocabulary, actions and signals, written
-  against what Veya does today, and KDoc for every public type.
-- The sample marks items bought, so its "bought" flag has items to find.
-- Release builds publish a Javadoc jar, sign with a key given as Gradle properties, and
-  `centralBundle` packs a bundle for the Maven Central Portal. Nothing is uploaded by the build.
+- `ActionEffect`: an action marked `CONFIRM` runs only after Veya showed it with its details and the
+  user agreed. A Veya too old to ask is not offered it.
+- Slots can be optional, ask their own question and offer choices, and Veya hands over the number,
+  duration, time or date it read (`ActionRequest.value`).
+- Results can link into the app, be undone, or ask which of several things was meant.
+- Items and signals carry a `link` the user can open from an answer or a notification.
+- A request has an id and runs once; Veya can ask again what came of a slow one.
+- `AssistantSDK.register { }`, a short form for types, items and actions.
+- `AssistantSDK.status()`, a log line with the certificate to pin, and trust without a pin for a
+  Veya signed with the app's own key.
+- `assistant-sdk-testing`, with `FakeVeya` to test what an app offers without a phone.
 - A `v*` tag publishes to `https://pvot-oss.github.io/Veya-sdk/maven` and makes a GitHub release.
+- A stability promise for the protocol and the Kotlin API (docs/stability.md), enforced by explicit
+  API mode and a committed API dump that `apiCheck` compares with every build.
+- A ten-minute guide and reference pages, and KDoc for every public type.
+
+### Changed
+
+- `query` and `perform` are `suspend` functions, and `perform` takes an `ActionRequest`.
+- `ContextProviderService` is internal; its class name stays the same.
+- `AssistantConfig` checks each `additionalTrustedSigners` digest when it is made.
+- An app whose code throws while listing or answering shares nothing instead of failing the call.
 
 ## 0.4.0
 

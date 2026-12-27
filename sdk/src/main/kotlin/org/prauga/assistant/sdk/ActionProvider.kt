@@ -39,7 +39,8 @@ public class ActionRequest(
 
     /**
      * What the assistant read in [slot] by its [SlotKind], or null when it could not: a decimal
-     * number, a duration in seconds, a time as `18:30` or a date as `2026-12-31`.
+     * number, a duration in seconds, a date as `2026-12-31`, or a time as `18:30`, with its day
+     * when the user said one: `2026-12-31T18:30`.
      */
     public fun value(slot: String): String? = values[slot]
 

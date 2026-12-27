@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# Veya binder protocol, version 4
+# Veya binder protocol, version 5
 
 This is the contract between Veya and the apps that use the SDK, as implemented by the AIDL files
 in `sdk/src/main/aidl/org/prauga/assistant/sdk/protocol/` and the parcelables and constants in
@@ -22,7 +22,7 @@ The protocol is **append-only**:
   codes) never change value and are never reused.
 - `Protocol.VERSION` only goes up.
 
-`ProtocolCompatTest` pins all of the above, for every version up to 4. Changing one of the pinned
+`ProtocolCompatTest` pins all of the above, for every version up to 5. Changing one of the pinned
 values is a breaking change and fails the build. [stability.md](stability.md) has the whole promise,
 including the Kotlin API.
 
@@ -34,6 +34,7 @@ including the Kotlin API.
 | 2 (`VERSION_DESCRIBE`) | `IContextProvider.describe()`: types with labels, synonyms and flags. |
 | 3 (`VERSION_ACTIONS`) | `IContextProvider.actions()` and `perform()`; `IActionCallback`. |
 | 4 (`VERSION_SIGNALS`) | Signals: `IContextProvider.attachSignalSink()`, `ISignalSink`, `SignalParcel` and the signal broadcast. |
+| 5 (`VERSION_REQUESTS`) | `IContextProvider.offers()`, `request()` and `trustsCaller()`; `IActionReplyCallback`, `ActionRequestParcel`, `ActionReplyParcel`; links; the effect and slot details of `ActionParcel`. |
 
 Each side reports its version from `protocolVersion()` (transaction 0 on both interfaces). The
 caller must not use a method newer than the version the other side reported: Veya asks a version 1
@@ -73,8 +74,9 @@ Inside the provider, every method except `protocolVersion()` first checks the ca
    certificate in the lineage may be.
 
 An unverified caller gets empty answers: no items, no types, `SENSITIVITY_PUBLIC`, no actions, and
-`ACTION_REFUSED` from `perform`. Version 4 ships with no official signer; apps pin Veya's
-certificate through `additionalTrustedSigners`.
+`ACTION_REFUSED` from `perform`. The SDK ships with no official signer yet; apps pin Veya's
+certificate through `additionalTrustedSigners`. An assistant package signed with the same key as the
+app itself is trusted without a pin.
 
 On the registry, Veya checks that the calling UID owns the `packageName` it passes
 (`RESULT_CALLER_MISMATCH` otherwise) and rate-limits each UID (`RESULT_RATE_LIMITED`).
@@ -95,12 +97,15 @@ Descriptor `org.prauga.assistant.sdk.protocol.IContextProvider`. Transaction cod
 | 6 | `ActionParcel[] actions()` | no | 3 |
 | 7 | `void perform(String actionId, in String[] slotNames, in String[] slotValues, IActionCallback callback)` | yes | 3 |
 | 8 | `void attachSignalSink(ISignalSink sink)` | yes | 4 |
+| 9 | `ActionParcel[] offers(int callerVersion)` | no | 5 |
+| 10 | `void request(in ActionRequestParcel request, IActionReplyCallback callback)` | yes | 5 |
+| 11 | `boolean trustsCaller()` | no | 5 |
 
 - `protocolVersion()` returns `Protocol.VERSION` of the SDK the app was built with.
 - `requestSync()` is a hint that Veya is about to ask; the SDK does nothing more than verify the
   caller. Veya does not call it today.
 - `query()` returns at most `limit` items (clamped to 1..`MAX_ITEMS_PER_CALL`) matching the query,
-  never above the app's `maxSensitivity()`.
+  never above the app's `maxSensitivity()`, and stops at `MAX_ANSWER_CHARS` in all.
 - `types()` returns the ids of at most `MAX_TYPES` types; `describe()` returns the same types with
   their vocabulary.
 - `maxSensitivity()` returns the most sensitive kind of item the app will ever return.
@@ -109,6 +114,13 @@ Descriptor `org.prauga.assistant.sdk.protocol.IContextProvider`. Transaction cod
   are skipped, values are cut at `MAX_SLOT_VALUE_CHARS`, and at most `MAX_SLOTS` are read. The app
   must call `callback.onResult` exactly once, whatever happens; the SDK guarantees this by catching
   every exception from the app's code.
+- `offers()` returns the actions `callerVersion` can run. `actions()` and `offers()` for a caller
+  older than version 5 leave out those with `EFFECT_CONFIRM`: that caller would not ask the user.
+- `request()` runs an action, or takes one back when `undo` is set, and always answers once. The
+  app refuses an `EFFECT_CONFIRM` action whose request is not `confirmed`. It runs one request `id`
+  once and answers a repeat with the same reply, for the latest 32 ids of its process.
+- `trustsCaller()` says whether the caller passed the checks above, so Veya can tell the user why an
+  app shares nothing.
 - `attachSignalSink()` gives the app a binder to push signals into (see [Signals](#signals)). The
   SDK keeps it only when the caller is verified, until Veya's process dies.
 
@@ -123,6 +135,14 @@ Descriptor `org.prauga.assistant.sdk.protocol.IActionCallback`, one-way.
 `status` is one of `ACTION_DONE` (0), `ACTION_FAILED` (1), `ACTION_UNKNOWN` (2, no such action) or
 `ACTION_REFUSED` (3, caller not verified or no action provider). `text` is a short sentence for the
 user, at most `MAX_RESULT_CHARS`, possibly empty. Veya treats any other status as failed.
+
+## `IActionReplyCallback` (implemented by Veya; since 5)
+
+Descriptor `org.prauga.assistant.sdk.protocol.IActionReplyCallback`, one-way.
+
+| n | Method |
+| --- | --- |
+| 0 | `void onReply(in ActionReplyParcel reply)` |
 
 ## `IAssistantRegistry` (implemented by Veya, called by apps)
 
@@ -224,6 +244,7 @@ the user turned notifications on for that app (off by default).
 | `org.prauga.assistant.sdk.extra.SIGNAL_SENSITIVITY` | int | |
 | `org.prauga.assistant.sdk.extra.SIGNAL_TITLE` | String, nullable | |
 | `org.prauga.assistant.sdk.extra.SIGNAL_NOTIFY` | boolean | |
+| `org.prauga.assistant.sdk.extra.SIGNAL_LINK` | String, nullable | since 5 |
 
 The extras are plain values, never a parcelable of the SDK's, so Veya unparcels nothing an app
 defines. New extras may be added; a reader ignores those it does not know.
@@ -252,6 +273,7 @@ as empty).
 | `sensitivity` | int | `SENSITIVITY_PUBLIC` (0), `SENSITIVITY_PERSONAL` (1), `SENSITIVITY_SENSITIVE` (2) |
 | `metadataKeys` | String[] | at most `MAX_METADATA_ENTRIES`, each at most `MAX_METADATA_CHARS` |
 | `metadataValues` | String[] | same length as `metadataKeys` |
+| `link` | String, nullable | since 5; a URI, at most `MAX_LINK_CHARS`, opened with `ACTION_VIEW` in the app's package only |
 
 A flag (see `ContextTypeParcel`) is set on an item when its metadata maps the flag's key to
 `"true"`.
@@ -286,9 +308,38 @@ A flag (see `ContextTypeParcel`) is set on an item when its metadata maps the fl
 | `slotNames` | String[] | `[a-z][a-z0-9]*`, at most `MAX_SLOT_NAME_CHARS`, at most `MAX_SLOTS` |
 | `slotKinds` | String[] | same length; `text`, `number`, `duration`, `time`, `date`, `person` or `place` |
 | `examples` | String[] | `MIN_EXAMPLES` to `MAX_EXAMPLES`, each at most `MAX_EXAMPLE_CHARS`, no `|` or line break, `{slot}` placeholders naming declared slots at most once each |
+| `effect` | int | since 5; `EFFECT_READS` (0), `EFFECT_CHANGES` (1), `EFFECT_CONFIRM` (2). Missing reads as 1, an unknown value as 2 |
+| slot count | int | since 5; then, per slot, in order: |
+| required | int | 1 when Veya should ask for it |
+| question | String, nullable | at most `MAX_QUESTION_CHARS` |
+| choices | String[] | at most `MAX_SLOT_CHOICES`, each at most `MAX_CHOICE_CHARS` |
 
 Veya re-checks every field it receives and ignores an action that breaks these rules instead of
 failing the whole list. An unknown slot kind should be read as `text`.
+
+### `ActionRequestParcel` (since 5)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | String | the same for a repeat of the same request |
+| `actionId` | String | |
+| `slotNames` | String[] | declared slots, and those of an option the user picked |
+| `slotTexts` | String[] | what the user said, same length |
+| `slotValues` | String[] | what Veya read by the slot's kind, empty when nothing: a decimal number, seconds, `HH:mm` or `yyyy-MM-ddTHH:mm`, `yyyy-MM-dd` |
+| `confirmed` | int | 1 when the user agreed to this very request |
+| `undo` | String, nullable | the token of the reply to take back |
+
+### `ActionReplyParcel` (since 5)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `status` | int | an action status, or `ACTION_CHOOSE` (4): nothing was done, `text` is a question |
+| `text` | String | at most `MAX_RESULT_CHARS` |
+| `link` | String, nullable | where to see the result |
+| `undo` | String, nullable | a token that takes it back, at most `MAX_TOKEN_CHARS` |
+| option count | int | at most `MAX_OPTIONS`; then, per option: |
+| label | String | at most `MAX_CHOICE_CHARS` |
+| slot names, slot texts | String[], String[] | added to the request when the user picks it |
 
 ### `SignalParcel` (since 4)
 
@@ -300,6 +351,7 @@ failing the whole list. An unknown slot kind should be read as `text`.
 | `sensitivity` | int | a sensitivity code |
 | `title` | String, nullable | one line for the user, at most `MAX_SIGNAL_TITLE_CHARS` |
 | `notify` | int | 1 when the app thinks the user should be told now, else 0 |
+| `link` | String, nullable | since 5; as in `ContextItemParcel` |
 
 ## Limits
 
@@ -328,6 +380,12 @@ failing the whole list. An unknown slot kind should be read as `text`.
 | `MAX_RESULT_CHARS` | 300 |
 | `MAX_SIGNAL_TITLE_CHARS` | 120 |
 | `SIGNAL_BURST` / `SIGNAL_REFILL_MILLIS` | 10 / 6000 |
+| `MAX_LINK_CHARS` | 500 |
+| `MAX_QUESTION_CHARS` | 120 |
+| `MAX_SLOT_CHOICES` / `MAX_CHOICE_CHARS` | 12 / 60 |
+| `MAX_OPTIONS` | 6 |
+| `MAX_TOKEN_CHARS` | 200 |
+| `MAX_ANSWER_CHARS` | 200000 |
 
 Limits may be raised in a later version but a receiver must keep accepting, and cutting to, the
 values above when talking to an older peer.

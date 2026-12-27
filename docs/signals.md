@@ -32,6 +32,7 @@ AssistantSDK.signal(
 | `timestamp` | When it happened; defaults to now. A time in the future becomes now; older than 7 days is dropped. |
 | `sensitivity` | Dropped when above what the user allowed for your app. |
 | `notify` | Whether it is worth telling the user now. |
+| `link` | A URI that opens it in your app, from "what's new" or the notification. |
 
 The constructor throws on an empty or too long `type` or `itemId`.
 
@@ -63,7 +64,7 @@ Neither path reports back: a signal is a hint, not a transaction.
 - **Notifications:** with `notify = true` Veya shows a silent, low-importance notification, but
   only when the user turned notifications on for your app; they are off by default. One
   notification per type and item id, replaced by a newer signal. For `SENSITIVE` signals the lock
-  screen shows only "Something new". Tapping it opens your app.
+  screen shows only "Something new". Tapping it opens the `link`, or your app without one.
 
 ## Trying it
 

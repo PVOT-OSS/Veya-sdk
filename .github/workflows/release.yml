@@ -39,7 +39,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build, test and check the API
-        run: ./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sample:assembleDebug
+        run: ./gradlew :sdk:assembleRelease :testing:assembleRelease :sdk:testDebugUnitTest :testing:testDebugUnitTest :sdk:apiCheck :sample:assembleDebug
 
       - name: Check out the Maven repository (gh-pages)
         run: |
@@ -58,7 +58,7 @@ jobs:
           fi
 
       - name: Publish into the Maven repository
-        run: ./gradlew :sdk:publishReleasePublicationToReleaseRepository -PreleaseRepo="$PWD/pages/maven"
+        run: ./gradlew :sdk:publishReleasePublicationToReleaseRepository :testing:publishReleasePublicationToReleaseRepository -PreleaseRepo="$PWD/pages/maven"
 
       - name: Push the Maven repository
         working-directory: pages

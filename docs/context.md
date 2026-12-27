@@ -15,7 +15,7 @@ class ShoppingList : ContextProvider {
 
     override val maxSensitivity = Sensitivity.PERSONAL
 
-    override fun query(query: ContextQuery): List<ContextItem> = ...
+    override suspend fun query(query: ContextQuery): List<ContextItem> = ...
 }
 
 AssistantSDK.registerContextProvider(ShoppingList())
@@ -40,7 +40,7 @@ request to you is described in [vocabulary.md](vocabulary.md).
 
 ## Answering
 
-- **Be fast.** `query` runs on a binder thread, and Veya moves on without you after **300 ms**.
+- **Be fast.** `query` runs on a background thread, and Veya moves on without you after **300 ms**.
   Answer from memory or a local index; never from the network.
 - **Use `text` to rank, not only to filter.** Return items that match first. Veya ranks your items
   again (words in the title count most, then the content, then the newest), and an empty answer
@@ -60,6 +60,7 @@ request to you is described in [vocabulary.md](vocabulary.md).
 | `timestamp` | Shown as the item's age ("2 h ago") and used to rank. |
 | `sensitivity` | Items above what the user allowed are dropped. |
 | `expiresAt` | Items at or past it are dropped. |
+| `link` | A URI that opens the item in your app. Veya offers it under the answer and opens it in your app only; an exported activity has to take it. |
 | `metadata` | Never shown. A key mapped to `"true"` sets the flag with that key; up to 16 entries. |
 
 A reply looks like this:
@@ -95,7 +96,9 @@ signing certificate you pinned:
 AssistantSDK.configure(AssistantConfig(additionalTrustedSigners = setOf(VEYA_SHA256)))
 ```
 
-Until you pin one, Veya lists your app and the user can turn it on, but it gets no items, no words
-and no actions. Get the digest of the Veya build you use with
+A Veya signed with the same key as your app is trusted without that: the same developer made both.
+
+Until your app trusts it, Veya lists your app and the user can turn it on, but it gets no items, no words
+and no actions; `AssistantSDK.status(context)` is then `NOT_TRUSTED`. Get the digest of the Veya build you use with
 `apksigner verify --print-certs veya.apk`. A malformed digest throws when the `AssistantConfig` is
 made.
