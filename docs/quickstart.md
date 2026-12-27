@@ -10,18 +10,22 @@ By the end, a user can ask Veya "what's on my shopping list", "add milk to my sh
 
 ## 1. Add the dependency (1 minute)
 
-Until the SDK is on Maven Central, publish it to your local Maven repository:
-
-```sh
-git clone https://github.com/PVOT-OSS/Veya-sdk
-cd Veya-sdk
-./gradlew :sdk:publishToMavenLocal
-```
-
-Add `mavenLocal()` to your repositories, then:
+Add the SDK's repository in `settings.gradle.kts`:
 
 ```kotlin
-dependencies { implementation("org.prauga.assistant:assistant-sdk:0.4.0") }
+dependencyResolutionManagement {
+    repositories {
+        maven("https://pvot-oss.github.io/Veya-sdk/maven") {
+            content { includeGroup("org.prauga.assistant") }
+        }
+    }
+}
+```
+
+and the dependency in your app:
+
+```kotlin
+dependencies { implementation("org.prauga.assistant:assistant-sdk:0.5.0") }
 ```
 
 Or include the repository as a composite build: `includeBuild("../Veya-sdk")` in

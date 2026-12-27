@@ -5,9 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-Protocol version 4, unchanged. Groundwork for 1.0.
+Protocol version 4, unchanged. The first release on a public Maven repository, and groundwork for
+1.0.
 
 ### Changed
 
@@ -26,6 +27,7 @@ Protocol version 4, unchanged. Groundwork for 1.0.
 - The sample marks items bought, so its "bought" flag has items to find.
 - Release builds publish a Javadoc jar, sign with a key given as Gradle properties, and
   `centralBundle` packs a bundle for the Maven Central Portal. Nothing is uploaded by the build.
+- A `v*` tag publishes to `https://pvot-oss.github.io/Veya-sdk/maven` and makes a GitHub release.
 
 ## 0.4.0
 
