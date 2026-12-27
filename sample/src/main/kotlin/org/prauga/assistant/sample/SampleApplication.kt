@@ -30,6 +30,7 @@ class SampleApplication : Application() {
                             itemId = id,
                             title = "Added $name to the shopping list",
                             notify = true,
+                            link = ShoppingList.link(id),
                         ),
                     )
                 },

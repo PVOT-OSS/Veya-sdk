@@ -7,8 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.RemoteException
+import android.util.Log
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import org.prauga.assistant.sdk.protocol.IAssistantRegistry
 import org.prauga.assistant.sdk.protocol.ISignalSink
@@ -37,6 +40,30 @@ public object AssistantSDK {
      */
     public fun registerActionProvider(provider: ActionProvider) {
         actionProvider.set(provider)
+    }
+
+    /** Shares data and offers actions in one go; see [AssistantBuilder]. */
+    public fun register(build: AssistantBuilder.() -> Unit) {
+        val built = AssistantBuilder().apply(build)
+        provider.set(built.contextProvider())
+        actionProvider.set(built.actionProvider())
+    }
+
+    /** Whether Veya is here and gets anything from your app, to show or to find out why not. */
+    public fun status(context: Context): AssistantStatus {
+        val app = context.applicationContext
+        val installed =
+            config.get().assistantPackages.filter {
+                app.packageManager.resolveService(
+                    Intent(Protocol.ACTION_REGISTRY).setPackage(it),
+                    0,
+                ) != null
+            }
+        return when {
+            installed.isEmpty() -> AssistantStatus.NOT_INSTALLED
+            installed.any(verifier(app)::isTrustedPackage) -> AssistantStatus.READY
+            else -> AssistantStatus.NOT_TRUSTED
+        }
     }
 
     /** Stops offering actions. */
@@ -126,10 +153,26 @@ public object AssistantSDK {
                 signers = PackageSigners(packages)::of,
                 trustedSha256 = OfficialSigners.SHA256 + current.additionalTrustedSigners,
                 assistantPackages = current.assistantPackages,
+                signedLikeUs = {
+                    packages.checkSignatures(context.packageName, it) ==
+                        PackageManager.SIGNATURE_MATCH
+                },
+                onRefused = ::warnOnce,
             )
         verifier.compareAndSet(null, created)
         return verifier.get() ?: created
     }
+
+    private val warned = AtomicBoolean()
+
+    private fun warnOnce(assistant: String, signer: SignerSet?) {
+        val digest = signer?.digests?.lastOrNull() ?: return
+        if (!warned.compareAndSet(false, true)) return
+        val hex = digest.joinToString("") { "%02x".format(it) }
+        Log.w(TAG, "$assistant gets nothing: pin its certificate in AssistantConfig, SHA-256 $hex")
+    }
+
+    internal val runner = ActionRunner()
 
     internal fun provider(): ContextProvider? = provider.get()
 

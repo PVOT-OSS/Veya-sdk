@@ -20,6 +20,7 @@ import org.prauga.assistant.sdk.protocol.SignalParcel
  * @property sensitivity how private the signal is; Veya drops it when the user allowed less.
  * @property notify whether it is worth telling the user now. Veya shows a quiet notification only
  *   when the user also turned notifications on for your app; it is off by default.
+ * @property link a URI that opens it in your app; see [ContextItem.link].
  */
 public data class AssistantSignal(
     val type: String,
@@ -28,8 +29,10 @@ public data class AssistantSignal(
     val timestamp: Long = System.currentTimeMillis(),
     val sensitivity: Sensitivity = Sensitivity.PERSONAL,
     val notify: Boolean = false,
+    val link: String? = null,
 ) {
     init {
+        checkLink(link)
         require(type.isNotBlank() && type.length <= Protocol.MAX_TYPE_CHARS) {
             "A signal's type is 1 to ${Protocol.MAX_TYPE_CHARS} characters"
         }
@@ -51,6 +54,7 @@ public data class AssistantSignal(
                     ?.take(Protocol.MAX_SIGNAL_TITLE_CHARS)
                     ?.ifEmpty { null },
             notify = notify,
+            link = link,
         )
 
     private companion object {

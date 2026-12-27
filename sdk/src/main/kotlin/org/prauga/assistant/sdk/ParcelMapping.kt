@@ -21,6 +21,7 @@ internal fun ContextItem.toParcel(): ContextItemParcel {
         sensitivity = sensitivity.toCode(),
         metadataKeys = Array(entries.size) { entries[it].key.take(Protocol.MAX_METADATA_CHARS) },
         metadataValues = Array(entries.size) { entries[it].value.take(Protocol.MAX_METADATA_CHARS) },
+        link = link,
     )
 }
 
@@ -65,4 +66,10 @@ internal fun AssistantAction.toParcel(): ActionParcel =
         slotNames = Array(slots.size) { slots[it].name },
         slotKinds = Array(slots.size) { slots[it].kind.id },
         examples = examples.toTypedArray(),
+        effect = effect.code,
+        slotDetails =
+            Array(slots.size) {
+                val slot = slots[it]
+                ActionParcel.SlotDetails(slot.required, slot.question, slot.choices.toTypedArray())
+            },
     )

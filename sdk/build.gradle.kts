@@ -12,9 +12,11 @@ plugins {
     id("org.jetbrains.kotlinx.binary-compatibility-validator")
 }
 
-group = "org.prauga.assistant"
+extra["artifact"] = "assistant-sdk"
 
-version = providers.gradleProperty("version").get()
+extra["about"] =
+    "Lets Android apps share context, vocabulary, actions and signals with the Veya on-device " +
+        "assistant over a binder protocol."
 
 android {
     namespace = "org.prauga.assistant.sdk"
@@ -83,72 +85,4 @@ val apiCheck =
 
 tasks.named("check") { dependsOn(apiCheck) }
 
-publishing {
-    publications {
-        register<MavenPublication>("release") {
-            groupId = project.group.toString()
-            artifactId = "assistant-sdk"
-            version = project.version.toString()
-            afterEvaluate { from(components["release"]) }
-            pom {
-                name = "Veya assistant SDK"
-                description =
-                    "Lets Android apps share context, vocabulary, actions and signals with the " +
-                        "Veya on-device assistant over a binder protocol."
-                url = "https://github.com/PVOT-OSS/Veya-sdk"
-                licenses {
-                    license {
-                        name = "Apache-2.0"
-                        url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
-                        distribution = "repo"
-                    }
-                }
-                developers {
-                    developer {
-                        id = "danascape"
-                        name = "Saalim Quadri"
-                        email = "danascape@gmail.com"
-                    }
-                }
-                scm {
-                    url = "https://github.com/PVOT-OSS/Veya-sdk"
-                    connection = "scm:git:https://github.com/PVOT-OSS/Veya-sdk.git"
-                    developerConnection = "scm:git:ssh://git@github.com/PVOT-OSS/Veya-sdk.git"
-                }
-            }
-        }
-    }
-    repositories {
-        maven(layout.buildDirectory.dir("staging")) { name = "staging" }
-        providers.gradleProperty("releaseRepo").orNull?.let { maven(it) { name = "release" } }
-    }
-}
-
-// Keys come only from Gradle properties or ORG_GRADLE_PROJECT_* variables, so none is committed.
-// Without one, local publishing stays unsigned and centralBundle refuses to run.
-val signingKey = providers.gradleProperty("signingInMemoryKey")
-
-signing {
-    isRequired = false
-    if (signingKey.isPresent) {
-        useInMemoryPgpKeys(
-            providers.gradleProperty("signingInMemoryKeyId").orNull,
-            signingKey.get(),
-            providers.gradleProperty("signingInMemoryKeyPassword").orNull,
-        )
-    }
-    sign(publishing.publications["release"])
-}
-
-tasks.register<Zip>("centralBundle") {
-    group = "publishing"
-    description = "Packs the signed release for upload to the Maven Central Portal."
-    dependsOn("publishReleasePublicationToStagingRepository")
-    val signed = signingKey.isPresent
-    doFirst { check(signed) { "centralBundle needs signingInMemoryKey; see README.md" } }
-    from(layout.buildDirectory.dir("staging")) {
-        include("org/prauga/assistant/assistant-sdk/$version/**")
-    }
-    destinationDirectory = layout.buildDirectory.dir("distributions")
-    archiveFileName = "assistant-sdk-$version-bundle.zip"
-}
+apply(from = rootProject.file("gradle/publishing.gradle.kts"))

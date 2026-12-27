@@ -27,4 +27,6 @@ rootProject.name = "Veya-sdk"
 
 include(":sdk")
 
+include(":testing")
+
 include(":sample")

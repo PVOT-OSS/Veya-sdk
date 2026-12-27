@@ -4,6 +4,7 @@
 package org.prauga.assistant.sdk
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,24 @@ class CallerVerifierTest {
     @Test(expected = IllegalArgumentException::class)
     fun aMalformedSignerFailsWhenTheAppConfiguresTheSdk() {
         AssistantConfig(additionalTrustedSigners = setOf(pinned.replace('D', 'G')))
+    }
+
+    @Test
+    fun anAssistantSignedLikeTheAppNeedsNoPinButMustBeTheAssistant() {
+        val refused = ArrayList<String>()
+        val verifier =
+            CallerVerifier(
+                { uids[it] },
+                { SignerSet.Lineage(listOf(otherBytes)) },
+                emptySet(),
+                AssistantConfig.DEFAULT_PACKAGES,
+                signedLikeUs = { it != "org.prauga.assistant.dev" },
+                onRefused = { name, _ -> refused += name },
+            )
+        assertTrue(verifier.isTrusted(VEYA_UID))
+        assertFalse(verifier.isTrusted(IMPOSTOR_UID))
+        assertFalse(verifier.isTrusted(EVIL_UID))
+        assertEquals(listOf("org.prauga.assistant.dev"), refused)
     }
 
     @Test

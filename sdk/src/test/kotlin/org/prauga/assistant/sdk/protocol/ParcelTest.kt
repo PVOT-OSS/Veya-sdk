@@ -241,4 +241,82 @@ class ParcelTest {
             ContextQueryParcel.CREATOR::createFromParcel,
         )
     }
+
+    @Test
+    fun actionsKeepWhatProtocol5SaysOfThem() {
+        val action =
+            ActionParcel(
+                "list.clear",
+                "Clear",
+                "",
+                arrayOf("list"),
+                arrayOf(Protocol.SLOT_TEXT),
+                emptyArray(),
+                Protocol.EFFECT_CONFIRM,
+                arrayOf(ActionParcel.SlotDetails(false, "Which list?", arrayOf("Home", "Work"))),
+            )
+        val copy = roundTrip({ action.writeToParcel(it, 0) }, ActionParcel.CREATOR::createFromParcel)
+        assertEquals(Protocol.EFFECT_CONFIRM, copy.effect)
+        assertEquals(false, copy.slotDetails[0].required)
+        assertEquals("Which list?", copy.slotDetails[0].question)
+        assertArrayEquals(arrayOf("Home", "Work"), copy.slotDetails[0].choices)
+    }
+
+    @Test
+    fun whatOlderAppsWriteReadsAsBefore() {
+        val action =
+            roundTrip(
+                { parcel ->
+                    ParcelFrame.write(parcel) {
+                        parcel.writeString("a")
+                        parcel.writeString("A")
+                        parcel.writeString("")
+                        parcel.writeStringArray(arrayOf("x"))
+                        parcel.writeStringArray(arrayOf(Protocol.SLOT_TEXT))
+                        parcel.writeStringArray(emptyArray())
+                    }
+                    parcel.writeInt(7)
+                },
+                ActionParcel.CREATOR::createFromParcel,
+            )
+        assertEquals(Protocol.EFFECT_CHANGES, action.effect)
+        assertEquals(true, action.slotDetails.single().required)
+        val signal =
+            roundTrip(
+                { parcel ->
+                    ParcelFrame.write(parcel) {
+                        parcel.writeString("t")
+                        parcel.writeString("i")
+                        parcel.writeLong(1L)
+                        parcel.writeInt(0)
+                        parcel.writeString(null)
+                        parcel.writeInt(0)
+                    }
+                    parcel.writeString("next")
+                },
+                SignalParcel.CREATOR::createFromParcel,
+            )
+        assertNull(signal.link)
+    }
+
+    @Test
+    fun requestsAndRepliesSurviveARoundTrip() {
+        val request =
+            ActionRequestParcel(
+                "r1", "a", arrayOf("n"), arrayOf("two"), arrayOf("2"), confirmed = true, undo = "u",
+            )
+        val asked =
+            roundTrip({ request.writeToParcel(it, 0) }, ActionRequestParcel.CREATOR::createFromParcel)
+        assertEquals(listOf("r1", "a", "u"), listOf(asked.id, asked.actionId, asked.undo))
+        assertArrayEquals(arrayOf("2"), asked.slotValues)
+        assertEquals(true, asked.confirmed)
+        val option = ActionReplyParcel.Option("Sam", arrayOf("id"), arrayOf("7"))
+        val reply = ActionReplyParcel(Protocol.ACTION_CHOOSE, "Which?", "app:1", "u", arrayOf(option))
+        val copy =
+            roundTrip({ reply.writeToParcel(it, 0) }, ActionReplyParcel.CREATOR::createFromParcel)
+        assertEquals(Protocol.ACTION_CHOOSE, copy.status)
+        assertEquals(listOf("Which?", "app:1", "u"), listOf(copy.text, copy.link, copy.undo))
+        assertEquals("Sam", copy.options.single().label)
+        assertArrayEquals(arrayOf("7"), copy.options.single().slotTexts)
+    }
 }

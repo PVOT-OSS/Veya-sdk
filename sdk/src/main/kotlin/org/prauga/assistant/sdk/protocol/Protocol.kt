@@ -5,10 +5,11 @@ package org.prauga.assistant.sdk.protocol
 
 /** Versions, names, limits and codes of the binder protocol; see docs/protocol.md. */
 public object Protocol {
-    public const val VERSION: Int = 4
+    public const val VERSION: Int = 5
     public const val VERSION_DESCRIBE: Int = 2
     public const val VERSION_ACTIONS: Int = 3
     public const val VERSION_SIGNALS: Int = 4
+    public const val VERSION_REQUESTS: Int = 5
 
     public const val ACTION_REGISTRY: String = "org.prauga.assistant.sdk.action.REGISTRY"
     public const val ACTION_PROVIDER: String = "org.prauga.assistant.sdk.action.PROVIDER"
@@ -31,6 +32,7 @@ public object Protocol {
         "org.prauga.assistant.sdk.extra.SIGNAL_SENSITIVITY"
     public const val EXTRA_SIGNAL_TITLE: String = "org.prauga.assistant.sdk.extra.SIGNAL_TITLE"
     public const val EXTRA_SIGNAL_NOTIFY: String = "org.prauga.assistant.sdk.extra.SIGNAL_NOTIFY"
+    public const val EXTRA_SIGNAL_LINK: String = "org.prauga.assistant.sdk.extra.SIGNAL_LINK"
 
     public const val MAX_ITEMS_PER_CALL: Int = 500
     public const val MAX_ID_CHARS: Int = 128
@@ -55,6 +57,15 @@ public object Protocol {
     public const val MAX_SLOT_VALUE_CHARS: Int = 500
     public const val MAX_RESULT_CHARS: Int = 300
     public const val MAX_SIGNAL_TITLE_CHARS: Int = 120
+    public const val MAX_LINK_CHARS: Int = 500
+    public const val MAX_QUESTION_CHARS: Int = 120
+    public const val MAX_SLOT_CHOICES: Int = 12
+    public const val MAX_CHOICE_CHARS: Int = 60
+    public const val MAX_OPTIONS: Int = 6
+    public const val MAX_TOKEN_CHARS: Int = 200
+
+    /** Characters of all the items in one answer together, so it fits a binder transaction. */
+    public const val MAX_ANSWER_CHARS: Int = 200_000
 
     /** Signals Veya takes from one app at once, then one more every [SIGNAL_REFILL_MILLIS]. */
     public const val SIGNAL_BURST: Int = 10
@@ -85,4 +96,9 @@ public object Protocol {
     public const val ACTION_FAILED: Int = 1
     public const val ACTION_UNKNOWN: Int = 2
     public const val ACTION_REFUSED: Int = 3
+    public const val ACTION_CHOOSE: Int = 4
+
+    public const val EFFECT_READS: Int = 0
+    public const val EFFECT_CHANGES: Int = 1
+    public const val EFFECT_CONFIRM: Int = 2
 }

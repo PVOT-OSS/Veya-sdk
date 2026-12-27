@@ -14,6 +14,7 @@ public class SignalParcel(
     @JvmField public val sensitivity: Int,
     @JvmField public val title: String?,
     @JvmField public val notify: Boolean,
+    @JvmField public val link: String? = null,
 ) : Parcelable {
     override fun describeContents(): Int = 0
 
@@ -25,6 +26,7 @@ public class SignalParcel(
             dest.writeInt(sensitivity)
             dest.writeString(title)
             dest.writeInt(if (notify) 1 else 0)
+            dest.writeString(link)
         }
     }
 
@@ -33,7 +35,7 @@ public class SignalParcel(
         public val CREATOR: Parcelable.Creator<SignalParcel> =
             object : Parcelable.Creator<SignalParcel> {
                 override fun createFromParcel(source: Parcel): SignalParcel =
-                    ParcelFrame.read(source) {
+                    ParcelFrame.read(source) { end ->
                         SignalParcel(
                             type = source.readString().orEmpty(),
                             itemId = source.readString().orEmpty(),
@@ -41,6 +43,7 @@ public class SignalParcel(
                             sensitivity = source.readInt(),
                             title = source.readString(),
                             notify = source.readInt() != 0,
+                            link = ParcelFrame.stringIfAny(source, end),
                         )
                     }
 

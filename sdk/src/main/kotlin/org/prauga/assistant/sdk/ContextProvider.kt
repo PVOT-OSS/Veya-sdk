@@ -12,9 +12,9 @@ public interface ContextProvider {
     public val maxSensitivity: Sensitivity
 
     /**
-     * Returns the items matching [query], newest or best first. Runs on a binder thread; the
+     * Returns the items matching [query], newest or best first. Called on a background thread; the
      * assistant waits about 300 ms before going on without your answer, so read from memory or a
      * fast local index.
      */
-    public fun query(query: ContextQuery): List<ContextItem>
+    public suspend fun query(query: ContextQuery): List<ContextItem>
 }

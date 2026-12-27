@@ -17,6 +17,7 @@ import org.prauga.assistant.sdk.protocol.Protocol
  * @property examples 3 to 10 requests that mean this action, written as a user would say them.
  *   `{slot}` marks where a slot's value goes: "add {item} to my shopping list". Each slot appears
  *   at most once per example.
+ * @property effect what running it does; [ActionEffect.CONFIRM] makes the assistant ask first.
  */
 public data class AssistantAction(
     val id: String,
@@ -24,6 +25,7 @@ public data class AssistantAction(
     val description: String,
     val slots: List<ActionSlot> = emptyList(),
     val examples: List<String>,
+    val effect: ActionEffect = ActionEffect.CHANGES,
 ) {
     init {
         require(ID.matches(id) && id.length <= Protocol.MAX_ACTION_ID_CHARS) {
@@ -76,9 +78,27 @@ public data class AssistantAction(
  * A detail an action takes from the request, such as the item in "add milk to my shopping list".
  *
  * @property name lowercase letters and digits, starting with a letter (`item`, `list2`).
+ * @property kind what it holds; the assistant reads it, so [ActionRequest.value] has a number, a
+ *   date or a time and not only the words.
+ * @property required whether the assistant asks for it when the request leaves it out.
+ * @property question what it asks then, such as "What should I add?"; it makes one up without.
+ * @property choices the values it can take, offered with the question; empty for anything.
  */
-public data class ActionSlot(val name: String, val kind: SlotKind = SlotKind.TEXT) {
+public data class ActionSlot(
+    val name: String,
+    val kind: SlotKind = SlotKind.TEXT,
+    val required: Boolean = true,
+    val question: String? = null,
+    val choices: List<String> = emptyList(),
+) {
     init {
+        require(question == null || question.length in 1..Protocol.MAX_QUESTION_CHARS) {
+            "The question of slot $name is empty or too long"
+        }
+        require(choices.size <= Protocol.MAX_SLOT_CHOICES) { "Slot $name has too many choices" }
+        require(choices.all { it.isNotBlank() && it.length <= Protocol.MAX_CHOICE_CHARS }) {
+            "A choice of slot $name is empty or too long"
+        }
         require(NAME.matches(name) && name.length <= Protocol.MAX_SLOT_NAME_CHARS) {
             "Slot name \"$name\" must be a lowercase letter followed by lowercase letters or digits"
         }
@@ -100,25 +120,17 @@ public enum class SlotKind(internal val id: String) {
     PLACE(Protocol.SLOT_PLACE),
 }
 
-/**
- * What came of an action: [text] is a short sentence the assistant shows the user ("Added milk to
- * Groceries."). [succeeded] is false when the action could not be done; [text] then says why.
- */
-public data class ActionResult(val text: String, val succeeded: Boolean = true) {
-    public companion object {
-        public fun done(text: String): ActionResult = ActionResult(text, succeeded = true)
+/** What running an action does. */
+public enum class ActionEffect(internal val code: Int) {
+    /** Only shows or looks something up. */
+    READS(Protocol.EFFECT_READS),
 
-        public fun failed(text: String): ActionResult = ActionResult(text, succeeded = false)
-    }
-}
+    /** Changes something the user can easily change back. */
+    CHANGES(Protocol.EFFECT_CHANGES),
 
-/**
- * The actions an app offers the assistant. [perform] runs on a background thread when the user asks
- * for one of [actions]; return within a few seconds, or the assistant tells the user the app did
- * not answer.
- */
-public interface ActionProvider {
-    public val actions: List<AssistantAction>
-
-    public fun perform(actionId: String, slots: Map<String, String>): ActionResult
+    /**
+     * Sends, pays, deletes or anything else hard to take back: the assistant asks the user before
+     * it runs. An assistant too old to ask is not offered the action.
+     */
+    CONFIRM(Protocol.EFFECT_CONFIRM),
 }

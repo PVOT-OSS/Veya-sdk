@@ -8,25 +8,31 @@ internal class CallerVerifier(
     private val signers: (String) -> SignerSet?,
     trustedSha256: Set<String>,
     private val assistantPackages: Set<String>,
+    /** Whether a package is signed like this app: then the same developer made both. */
+    private val signedLikeUs: (String) -> Boolean = { false },
+    private val onRefused: (packageName: String, signer: SignerSet?) -> Unit = { _, _ -> },
 ) {
     private val trusted: List<ByteArray> = trustedSha256.map(::parseHex)
 
     fun isTrusted(uid: Int): Boolean {
-        if (trusted.isEmpty()) return false
         val names = packagesForUid(uid) ?: return false
         return names.any(::isTrustedPackage)
     }
 
     /** Whether [packageName] is an assistant package signed with a pinned key. */
     fun isTrustedPackage(packageName: String): Boolean =
-        trusted.isNotEmpty() && packageName in assistantPackages && signedByTrustedKey(packageName)
+        packageName in assistantPackages &&
+            (signedLikeUs(packageName) || signedByTrustedKey(packageName))
 
     private fun signedByTrustedKey(packageName: String): Boolean {
-        val set = signers(packageName) ?: return false
-        return when (set) {
+        val set = signers(packageName)
+        val pinned = when (set) {
+            null -> false
             is SignerSet.Multiple -> set.digests.isNotEmpty() && set.digests.all(::isPinned)
             is SignerSet.Lineage -> set.digests.any(::isPinned)
         }
+        if (!pinned) onRefused(packageName, set)
+        return pinned
     }
 
     private fun isPinned(digest: ByteArray): Boolean = trusted.any { it.contentEquals(digest) }

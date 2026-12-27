@@ -14,9 +14,19 @@ public class ActionParcel(
     @JvmField public val slotNames: Array<String>,
     @JvmField public val slotKinds: Array<String>,
     @JvmField public val examples: Array<String>,
+    @JvmField public val effect: Int = Protocol.EFFECT_CHANGES,
+    @JvmField public val slotDetails: Array<SlotDetails> = Array(slotNames.size) { SlotDetails() },
 ) : Parcelable {
+    /** What protocol 5 says of a slot besides its name and kind. */
+    public class SlotDetails(
+        @JvmField public val required: Boolean = true,
+        @JvmField public val question: String? = null,
+        @JvmField public val choices: Array<String> = emptyArray(),
+    )
+
     init {
         require(slotNames.size == slotKinds.size) { "Each slot needs its kind" }
+        require(slotNames.size == slotDetails.size) { "Each slot needs its details" }
     }
 
     override fun describeContents(): Int = 0
@@ -29,6 +39,13 @@ public class ActionParcel(
             dest.writeStringArray(slotNames)
             dest.writeStringArray(slotKinds)
             dest.writeStringArray(examples)
+            dest.writeInt(effect)
+            dest.writeInt(slotDetails.size)
+            slotDetails.forEach {
+                dest.writeInt(if (it.required) 1 else 0)
+                dest.writeString(it.question)
+                dest.writeStringArray(it.choices)
+            }
         }
     }
 
@@ -45,6 +62,9 @@ public class ActionParcel(
                         val kinds = ParcelFrame.strings(source, end) ?: EMPTY
                         val examples = ParcelFrame.strings(source, end) ?: EMPTY
                         val slots = minOf(names.size, kinds.size)
+                        val more = ParcelFrame.hasMore(source, end)
+                        val effect = if (more) source.readInt() else Protocol.EFFECT_CHANGES
+                        val details = if (more) details(source, end) else emptyList()
                         ActionParcel(
                             id,
                             name,
@@ -52,11 +72,24 @@ public class ActionParcel(
                             Array(slots) { names[it] ?: "" },
                             Array(slots) { kinds[it] ?: "" },
                             Array(examples.size) { examples[it] ?: "" },
+                            effect,
+                            Array(slots) { details.getOrNull(it) ?: SlotDetails() },
                         )
                     }
 
                 override fun newArray(size: Int): Array<ActionParcel?> = arrayOfNulls(size)
             }
+
+        private fun details(source: Parcel, end: Int): List<SlotDetails> {
+            val count = source.readInt().coerceIn(0, Protocol.MAX_SLOTS)
+            return List(count) {
+                SlotDetails(
+                    required = source.readInt() != 0,
+                    question = source.readString(),
+                    choices = ParcelFrame.strings(source, end) ?: EMPTY,
+                )
+            }
+        }
 
         private val EMPTY = emptyArray<String>()
     }

@@ -28,6 +28,10 @@ internal object ParcelFrame {
         return result
     }
 
+    /** A string an older writer may not have written. */
+    fun stringIfAny(source: Parcel, end: Int): String? =
+        if (hasMore(source, end)) source.readString() else null
+
     fun hasMore(source: Parcel, end: Int): Boolean = source.dataPosition() < end
 
     /**

@@ -56,6 +56,7 @@ internal object SignalBroadcast {
             .putExtra(Protocol.EXTRA_SIGNAL_SENSITIVITY, signal.sensitivity)
             .putExtra(Protocol.EXTRA_SIGNAL_TITLE, signal.title)
             .putExtra(Protocol.EXTRA_SIGNAL_NOTIFY, signal.notify)
+            .putExtra(Protocol.EXTRA_SIGNAL_LINK, signal.link)
 
     /**
      * A token only this app can create: Veya reads its creator to learn who sent the broadcast.

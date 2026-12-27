@@ -18,6 +18,9 @@ package org.prauga.assistant.sdk
  * @property expiresAt when the item stops being true, in epoch milliseconds, or null if never.
  * @property metadata up to 16 entries of at most 200 characters each. Never shown to the user;
  *   a key mapped to `"true"` sets the [ContextFlag] with that key.
+ * @property link a URI that opens the item in your app (`myapp://item/42`), or null. The assistant
+ *   offers it after an answer and opens it with `ACTION_VIEW` in your app only, so an exported
+ *   activity must take it.
  */
 public data class ContextItem(
     val id: String,
@@ -28,7 +31,12 @@ public data class ContextItem(
     val content: String = "",
     val expiresAt: Long? = null,
     val metadata: Map<String, String> = emptyMap(),
-)
+    val link: String? = null,
+) {
+    init {
+        checkLink(link)
+    }
+}
 
 /** How private an item or signal is, from least to most. */
 public enum class Sensitivity {

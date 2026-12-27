@@ -17,6 +17,7 @@ public class ContextItemParcel(
     @JvmField public val sensitivity: Int,
     @JvmField public val metadataKeys: Array<String>,
     @JvmField public val metadataValues: Array<String>,
+    @JvmField public val link: String? = null,
 ) : Parcelable {
     init {
         require(metadataKeys.size == metadataValues.size) {
@@ -37,6 +38,7 @@ public class ContextItemParcel(
             dest.writeInt(sensitivity)
             dest.writeStringArray(metadataKeys)
             dest.writeStringArray(metadataValues)
+            dest.writeString(link)
         }
     }
 
@@ -56,6 +58,7 @@ public class ContextItemParcel(
                             sensitivity = source.readInt(),
                             metadataKeys = ParcelFrame.strings(source, end) ?: EMPTY,
                             metadataValues = ParcelFrame.strings(source, end) ?: EMPTY,
+                            link = ParcelFrame.stringIfAny(source, end),
                         )
                     }
 

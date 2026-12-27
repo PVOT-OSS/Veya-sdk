@@ -5,4 +5,5 @@
 -->
 <resources>
     <string name="app_name">Veya SDK sample</string>
+    <string name="item_gone">That item is gone.</string>
 </resources>
