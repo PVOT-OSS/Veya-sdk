@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:ShoppingList.kt:ShoppingList$if (entry == null || !entries.remove(entry)) return ActionResult.failed("It's gone already.")</ID>
+    <ID>ReturnCount:ShoppingList.kt:ShoppingList$private fun markBought: ActionResult</ID>
+  </CurrentIssues>
+</SmellBaseline>

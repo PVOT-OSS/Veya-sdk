@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.detekt)
     `maven-publish`
     signing
     id("org.jetbrains.kotlinx.binary-compatibility-validator")
