@@ -11,13 +11,13 @@ package org.prauga.assistant.sdk
  * @property title the line the user sees; cut to 200 characters.
  * @property timestamp when the item was made or last changed, in epoch milliseconds; the user sees
  *   its age.
- * @property sensitivity how private the item is; items above what the user allowed never reach
- *   the assistant's replies.
+ * @property sensitivity how private the item is; items above what the user allowed never reach the
+ *   assistant's replies.
  * @property content more text, shown after the title and used for summaries; cut to 2000
  *   characters.
  * @property expiresAt when the item stops being true, in epoch milliseconds, or null if never.
- * @property metadata up to 16 entries of at most 200 characters each. Never shown to the user;
- *   a key mapped to `"true"` sets the [ContextFlag] with that key.
+ * @property metadata up to 16 entries of at most 200 characters each. Never shown to the user; a
+ *   key mapped to `"true"` sets the [ContextFlag] with that key.
  * @property link a URI that opens the item in your app (`myapp://item/42`), or null. The assistant
  *   offers it after an answer and opens it with `ACTION_VIEW` in your app only, so an exported
  *   activity must take it.

@@ -19,7 +19,7 @@ class ItemActivity : Activity() {
                 textSize = TEXT_SP
                 val padding = (PADDING_DP * resources.displayMetrics.density).toInt()
                 setPadding(padding, padding * 2, padding, padding)
-            }
+            },
         )
     }
 

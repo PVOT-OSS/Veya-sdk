@@ -255,7 +255,8 @@ class ParcelTest {
                 Protocol.EFFECT_CONFIRM,
                 arrayOf(ActionParcel.SlotDetails(false, "Which list?", arrayOf("Home", "Work"))),
             )
-        val copy = roundTrip({ action.writeToParcel(it, 0) }, ActionParcel.CREATOR::createFromParcel)
+        val copy =
+            roundTrip({ action.writeToParcel(it, 0) }, ActionParcel.CREATOR::createFromParcel)
         assertEquals(Protocol.EFFECT_CONFIRM, copy.effect)
         assertEquals(false, copy.slotDetails[0].required)
         assertEquals("Which list?", copy.slotDetails[0].question)
@@ -303,15 +304,25 @@ class ParcelTest {
     fun requestsAndRepliesSurviveARoundTrip() {
         val request =
             ActionRequestParcel(
-                "r1", "a", arrayOf("n"), arrayOf("two"), arrayOf("2"), confirmed = true, undo = "u",
+                "r1",
+                "a",
+                arrayOf("n"),
+                arrayOf("two"),
+                arrayOf("2"),
+                confirmed = true,
+                undo = "u",
             )
         val asked =
-            roundTrip({ request.writeToParcel(it, 0) }, ActionRequestParcel.CREATOR::createFromParcel)
+            roundTrip(
+                { request.writeToParcel(it, 0) },
+                ActionRequestParcel.CREATOR::createFromParcel,
+            )
         assertEquals(listOf("r1", "a", "u"), listOf(asked.id, asked.actionId, asked.undo))
         assertArrayEquals(arrayOf("2"), asked.slotValues)
         assertEquals(true, asked.confirmed)
         val option = ActionReplyParcel.Option("Sam", arrayOf("id"), arrayOf("7"))
-        val reply = ActionReplyParcel(Protocol.ACTION_CHOOSE, "Which?", "app:1", "u", arrayOf(option))
+        val reply =
+            ActionReplyParcel(Protocol.ACTION_CHOOSE, "Which?", "app:1", "u", arrayOf(option))
         val copy =
             roundTrip({ reply.writeToParcel(it, 0) }, ActionReplyParcel.CREATOR::createFromParcel)
         assertEquals(Protocol.ACTION_CHOOSE, copy.status)

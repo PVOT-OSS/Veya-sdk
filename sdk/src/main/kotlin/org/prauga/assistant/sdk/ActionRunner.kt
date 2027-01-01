@@ -43,11 +43,10 @@ internal class ActionRunner(private val kept: Int = KEPT) {
         before?.let(answer)
         if (known != null) return
         start({ reply(provider, request) }) { outcome ->
-            val reply =
-                outcome.getOrElse {
-                    Log.w(TAG, "Action ${request.actionId} failed", it)
-                    ActionReplyParcel(Protocol.ACTION_FAILED)
-                }
+            val reply = outcome.getOrElse {
+                Log.w(TAG, "Action ${request.actionId} failed", it)
+                ActionReplyParcel(Protocol.ACTION_FAILED)
+            }
             val waiting =
                 synchronized(runs) {
                     run.reply = reply

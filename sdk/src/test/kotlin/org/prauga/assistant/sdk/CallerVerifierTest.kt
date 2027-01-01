@@ -96,7 +96,7 @@ class CallerVerifierTest {
         val signers =
             mapOf(
                 (ROTATED_UID to "org.prauga.assistant.dev") to
-                    SignerSet.Lineage(listOf(pinnedBytes, otherBytes))
+                    SignerSet.Lineage(listOf(pinnedBytes, otherBytes)),
             )
         assertTrue(verifier(signers).isTrusted(ROTATED_UID))
     }
@@ -106,7 +106,7 @@ class CallerVerifierTest {
         val mixed =
             mapOf(
                 (VEYA_UID to "org.prauga.assistant") to
-                    SignerSet.Multiple(listOf(pinnedBytes, otherBytes))
+                    SignerSet.Multiple(listOf(pinnedBytes, otherBytes)),
             )
         assertFalse(verifier(mixed).isTrusted(VEYA_UID))
         val allPinned =
@@ -133,7 +133,7 @@ class CallerVerifierTest {
     fun parsesColonSeparatedAndPlainDigests() {
         assertArrayEquals(
             CallerVerifier.parseHex(
-                "5d3dee9ab214fc9d0750ddd4159fdc33ff9b295462bb3fb6cd3c67389cb34066"
+                "5d3dee9ab214fc9d0750ddd4159fdc33ff9b295462bb3fb6cd3c67389cb34066",
             ),
             pinnedBytes,
         )
