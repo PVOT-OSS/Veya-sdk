@@ -40,7 +40,7 @@ class ShoppingList(
                 label = "Shopping list",
                 synonyms = listOf("shopping list", "groceries", "things to buy"),
                 flags = listOf(ContextFlag(BOUGHT, listOf("bought", "picked up"))),
-            )
+            ),
         )
 
     override val maxSensitivity: Sensitivity = Sensitivity.PERSONAL
@@ -128,7 +128,8 @@ class ShoppingList(
 
     override suspend fun undo(token: String): ActionResult {
         val entry = entries.firstOrNull { it.id == token }
-        if (entry == null || !entries.remove(entry)) return ActionResult.failed("It's gone already.")
+        if (entry == null || !entries.remove(entry))
+            return ActionResult.failed("It's gone already.")
         onChange()
         return ActionResult.done("Took ${entry.name} off your shopping list.")
     }
@@ -149,9 +150,11 @@ class ShoppingList(
         val found =
             if (id != null) open.filter { it.id == id }
             else
-                open.filter { it.name.equals(name, ignoreCase = true) }.ifEmpty {
-                    open.filter { it.name.contains(name, ignoreCase = true) }
-                }
+                open
+                    .filter { it.name.equals(name, ignoreCase = true) }
+                    .ifEmpty {
+                        open.filter { it.name.contains(name, ignoreCase = true) }
+                    }
         if (found.isEmpty()) return ActionResult.failed("$name isn't on your shopping list.")
         if (found.size > 1) {
             val options = found.take(MOST_OPTIONS).map { ActionOption(it.name, mapOf(ID to it.id)) }

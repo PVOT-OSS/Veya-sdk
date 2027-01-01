@@ -57,7 +57,7 @@ dependencies {
 val apiBuild =
     tasks.register<KotlinApiBuildTask>("apiBuild") {
         inputClassesDirs.from(
-            tasks.named<KotlinCompile>("compileReleaseKotlin").flatMap { it.destinationDirectory }
+            tasks.named<KotlinCompile>("compileReleaseKotlin").flatMap { it.destinationDirectory },
         )
         runtimeClasspath.from(configurations.named("bcv-rt-jvm-cp-resolver"))
         outputApiFile.set(layout.buildDirectory.file("api/sdk.api"))

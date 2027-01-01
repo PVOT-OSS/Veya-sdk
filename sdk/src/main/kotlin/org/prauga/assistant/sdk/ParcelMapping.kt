@@ -20,7 +20,8 @@ internal fun ContextItem.toParcel(): ContextItemParcel {
         expiresAt = expiresAt ?: Protocol.NO_EXPIRY,
         sensitivity = sensitivity.toCode(),
         metadataKeys = Array(entries.size) { entries[it].key.take(Protocol.MAX_METADATA_CHARS) },
-        metadataValues = Array(entries.size) { entries[it].value.take(Protocol.MAX_METADATA_CHARS) },
+        metadataValues =
+            Array(entries.size) { entries[it].value.take(Protocol.MAX_METADATA_CHARS) },
         link = link,
     )
 }

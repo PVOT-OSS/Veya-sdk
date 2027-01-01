@@ -185,8 +185,8 @@ class ProtocolCompatTest {
     }
 
     /**
-     * A version 3 app keeps every transaction it knew; a newer provider answers them as before
-     * and reports its version, so Veya knows it may attach a signal sink.
+     * A version 3 app keeps every transaction it knew; a newer provider answers them as before and
+     * reports its version, so Veya knows it may attach a signal sink.
      */
     @Test
     fun aNewerProviderAnswersAVersion3Caller() {

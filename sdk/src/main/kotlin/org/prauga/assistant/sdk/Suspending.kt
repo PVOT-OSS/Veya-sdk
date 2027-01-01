@@ -19,7 +19,7 @@ internal fun <T> start(block: suspend () -> T, done: (Result<T>) -> Unit) {
         Continuation(EmptyCoroutineContext) { result ->
             result.exceptionOrNull()?.let { if (it is Error) throw it }
             done(result)
-        }
+        },
     )
 }
 

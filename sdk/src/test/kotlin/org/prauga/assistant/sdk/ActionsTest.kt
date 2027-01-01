@@ -138,8 +138,7 @@ class ActionsTest {
 
     @Test
     fun performingPassesTheSlotsAndTrimsTheResult() {
-        val outcome =
-            run(provider, "list.add", arrayOf("item", "count"), arrayOf("milk", "2"))
+        val outcome = run(provider, "list.add", arrayOf("item", "count"), arrayOf("milk", "2"))
         assertEquals(Protocol.ACTION_DONE, outcome.status)
         assertEquals("Added milk.", outcome.text)
         assertEquals(mapOf("item" to "milk", "count" to "2"), provider.asked)
@@ -162,8 +161,7 @@ class ActionsTest {
                 override val actions: List<AssistantAction>
                     get() = error("not ready")
 
-                override suspend fun perform(request: ActionRequest) =
-                    ActionResult.done("")
+                override suspend fun perform(request: ActionRequest) = ActionResult.done("")
             }
         val outcome = run(broken, "list.add")
         assertEquals(Protocol.ACTION_FAILED, outcome.status)
@@ -235,8 +233,7 @@ class ActionsTest {
                         finish = it
                     }
             }
-        val request =
-            ActionRequestParcel("r", "list.add", emptyArray(), emptyArray(), emptyArray())
+        val request = ActionRequestParcel("r", "list.add", emptyArray(), emptyArray(), emptyArray())
         val replies = ArrayList<String>()
         runner.run(slow, request) { replies += it.text }
         runner.run(slow, request) { replies += it.text }
@@ -264,7 +261,10 @@ class ActionsTest {
 
                 override suspend fun perform(request: ActionRequest) =
                     if (request["id"] == null)
-                        ActionResult.choose("Which?", listOf(ActionOption("Sam", mapOf("id" to "7"))))
+                        ActionResult.choose(
+                            "Which?",
+                            listOf(ActionOption("Sam", mapOf("id" to "7"))),
+                        )
                     else ActionResult.done("Done.", link = "app://7", undo = "u7")
 
                 override suspend fun undo(token: String) = ActionResult.done("Took back $token.")
@@ -283,7 +283,7 @@ class ActionsTest {
             object : ActionProvider by provider {
                 override val actions =
                     listOf(add, add.copy(id = "list.clear", effect = ActionEffect.CONFIRM))
-            }
+            },
         )
         val app = ApplicationProvider.getApplicationContext<Context>()
         val packages = shadowOf(app.packageManager)
@@ -298,7 +298,8 @@ class ActionsTest {
         }
         AssistantSDK.configure(AssistantConfig(assistantPackages = setOf(app.packageName)))
         try {
-            val service = Robolectric.buildService(ContextProviderService::class.java).create().get()
+            val service =
+                Robolectric.buildService(ContextProviderService::class.java).create().get()
             val remote = IContextProvider.Stub.asInterface(service.onBind(null))
             assertEquals(listOf("list.add"), remote.actions().map { it.id })
             assertEquals(2, remote.offers(Protocol.VERSION).size)
