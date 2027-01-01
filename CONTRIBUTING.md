@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # Contributing
 
 ```sh
-./gradlew :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sample:assembleDebug
+./gradlew detekt :sdk:assembleRelease :sdk:testDebugUnitTest :sdk:apiCheck :sample:assembleDebug
 ```
 
 If that passes, send it.

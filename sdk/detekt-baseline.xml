@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:ActionsTest.kt:ActionsTest$val service = Robolectric.buildService(ContextProviderService::class.java).create().get()</ID>
+    <ID>MaxLineLength:ActionsTest.kt:ActionsTest.&lt;no name provided&gt;$ActionResult.choose("Which?", listOf(ActionOption("Sam", mapOf("id" to "7"))))</ID>
+    <ID>MaxLineLength:AssistantStatus.kt:AssistantStatus.NOT_TRUSTED$*</ID>
+    <ID>MaxLineLength:ParcelMapping.kt:metadataValues = Array(entries.size) { entries[it].value.take(Protocol.MAX_METADATA_CHARS) }</ID>
+    <ID>MaxLineLength:ParcelTest.kt:ParcelTest$roundTrip({ request.writeToParcel(it, 0) }, ActionRequestParcel.CREATOR::createFromParcel)</ID>
+    <ID>MaxLineLength:ParcelTest.kt:ParcelTest$val copy = roundTrip({ action.writeToParcel(it, 0) }, ActionParcel.CREATOR::createFromParcel)</ID>
+    <ID>MaxLineLength:ParcelTest.kt:ParcelTest$val reply = ActionReplyParcel(Protocol.ACTION_CHOOSE, "Which?", "app:1", "u", arrayOf(option))</ID>
+    <ID>ReturnCount:ActionRunner.kt:ActionRunner$private suspend fun reply: ActionReplyParcel</ID>
+    <ID>ReturnCount:CallerVerifier.kt:CallerVerifier$fun isTrustedPackage: Boolean</ID>
+    <ID>ReturnCount:ContextProviderService.kt:ContextProviderService.&lt;no name provided&gt;$override fun query: Array&lt;ContextItemParcel&gt;</ID>
+    <ID>SwallowedException:AssistantSDK.kt:AssistantSDK$e: RemoteException</ID>
+    <ID>SwallowedException:AssistantSDK.kt:AssistantSDK.&lt;no name provided&gt;$e: RemoteException</ID>
+    <ID>SwallowedException:PackageSigners.kt:PackageSigners$e: PackageManager.NameNotFoundException</ID>
+    <ID>SwallowedException:SignalSender.kt:SignalSender$e: RemoteException</ID>
+    <ID>TooGenericExceptionCaught:ContextProviderService.kt:ContextProviderService$e: Exception</ID>
+    <ID>TooManyFunctions:AssistantSDK.kt:AssistantSDK</ID>
+    <ID>TooManyFunctions:ContextProviderService.kt:ContextProviderService$&lt;no name provided&gt; : Stub</ID>
+  </CurrentIssues>
+</SmellBaseline>
